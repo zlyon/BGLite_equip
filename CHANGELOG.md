@@ -1,2 +1,2 @@
-- Fixed: the separator dot in the middle of boss names showed as a box in Role Overview.
-- 修复无限服角色总览里 BOSS 名中间的点显示成方框的问题。
+- Removed the realm-name probe message that printed to chat at every login.
+- 移除了每次登录都会在聊天框打印的服名探测调试信息。

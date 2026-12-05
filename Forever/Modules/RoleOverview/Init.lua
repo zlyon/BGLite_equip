@@ -603,7 +603,6 @@ do
             end
             if tries >= 40 then
                 self:UnregisterEvent("PLAYER_ENTERING_WORLD")
-                ns.ProbeRealmName(true)  -- 全源都空：打一行原始值，方便定位
                 return
             end
             tries = tries + 1
