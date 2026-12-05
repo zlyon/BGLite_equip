@@ -37,6 +37,13 @@ local realmID = GetRealmID()
 local FBCD = "RaidCD"
 local MONEY = "MONEY"
 local dbNames = { AddonName, "MultiAccountDB" }
+-- 本插件的数据挂在 BGLite_equip.ZL 下，MultiAccountDB 在根上；清理循环要走同一个数据根
+local function GetDBData(name)
+    if name == AddonName then
+        return BGLite_equip.ZL
+    end
+    return _G[name]
+end
 
 ZL.RoleOverviewOtherEquipSlots = {
     { id = "head", name = INVTYPE_HEAD, slots = { { id = "1", name = "HeadSlot" } } },
@@ -130,26 +137,27 @@ ZL.Init(function()
 
             -- 检查其他角色cd是否到期
             for _, db in pairs(dbNames) do
-                if _G[db] and _G[db][FBCD] then
-                    for realmID in pairs(_G[db][FBCD]) do
-                        if type(realmID) == "number" and type(_G[db][FBCD][realmID]) == "table" then
+                local dbData = GetDBData(db)
+                if dbData and dbData[FBCD] then
+                    for realmID in pairs(dbData[FBCD]) do
+                        if type(realmID) == "number" and type(dbData[FBCD][realmID]) == "table" then
                             local playerList = {}
-                            for _player in pairs(_G[db][FBCD][realmID]) do
+                            for _player in pairs(dbData[FBCD][realmID]) do
                                 tinsert(playerList, _player)
                             end
                             for _, _player in ipairs(playerList) do
                                 if _player ~= ZL.myName then
                                     local yes
                                     local player0, colorplayer0
-                                    for i = #_G[db][FBCD][realmID][_player], 1, -1 do
-                                        local cd = _G[db][FBCD][realmID][_player][i]
+                                    for i = #dbData[FBCD][realmID][_player], 1, -1 do
+                                        local cd = dbData[FBCD][realmID][_player][i]
                                         if cd and not player0 and not colorplayer0 then
                                             player0 = cd.player
                                             colorplayer0 = cd.colorplayer
                                         end
                                         if cd and cd.endtime then
                                             if time >= cd.endtime then
-                                                tremove(_G[db][FBCD][realmID][_player], i)
+                                                tremove(dbData[FBCD][realmID][_player], i)
                                             elseif time < cd.endtime then
                                                 cd.resettime = cd.endtime - time
                                                 yes = true
@@ -157,7 +165,7 @@ ZL.Init(function()
                                         end
                                     end
                                     if not yes then
-                                        _G[db][FBCD][realmID][_player] = {
+                                        dbData[FBCD][realmID][_player] = {
                                             {
                                                 player = player0,
                                                 colorplayer = colorplayer0,
@@ -281,6 +289,16 @@ ZL.Init(function()
         end
 
         -- 周常
+        ZL.weekQuests = {
+            week1 = {
+                questIDs = { -- 藏宝海湾副本周常
+                    96075, -- Blackrock Legal Records
+                    96076, -- Ancient Elven Curiosities
+                    96087, -- Plague Records
+                    96088, -- Titan Relics
+                }
+            },
+        }
         local function SaveWeekQuest(questName, questID)
             local currentTimestamp = GetServerTime()
             local secondsToNextThursday = ZL.GetNextWeekTime()         -- 距离下周四还有多少秒
@@ -338,16 +356,17 @@ ZL.Init(function()
         local function UpdateQuestEndTime()
             local time = GetServerTime()
             for _, db in pairs(dbNames) do
-                if _G[db] and _G[db].QuestCD then
-                    for realmID in pairs(_G[db].QuestCD) do
-                        if type(realmID) == "number" and type(_G[db].QuestCD[realmID]) == "table" then
-                            for player in pairs(_G[db].QuestCD[realmID]) do
+                local dbData = GetDBData(db)
+                if dbData and dbData.QuestCD then
+                    for realmID in pairs(dbData.QuestCD) do
+                        if type(realmID) == "number" and type(dbData.QuestCD[realmID]) == "table" then
+                            for player in pairs(dbData.QuestCD[realmID]) do
                                 local questList = {}
-                                for questName in pairs(_G[db].QuestCD[realmID][player]) do
+                                for questName in pairs(dbData.QuestCD[realmID][player]) do
                                     tinsert(questList, questName)
                                 end
                                 for _, questName in ipairs(questList) do
-                                    local v = _G[db].QuestCD[realmID][player][questName]
+                                    local v = dbData.QuestCD[realmID][player][questName]
                                     if v.permanent then
                                         -- 永久任务保留完成状态
                                     elseif v.endtime and time < v.endtime then
@@ -356,15 +375,15 @@ ZL.Init(function()
                                         local skillID = GetQuestSkillID(questName)
                                         if skillID then
                                             -- 专业任务，加上notFinish标记，用于显示X
-                                            _G[db].QuestCD[realmID][player][questName].endtime = nil
-                                            _G[db].QuestCD[realmID][player][questName].resettime = nil
-                                            _G[db].QuestCD[realmID][player][questName].notFinish = true
+                                            dbData.QuestCD[realmID][player][questName].endtime = nil
+                                            dbData.QuestCD[realmID][player][questName].resettime = nil
+                                            dbData.QuestCD[realmID][player][questName].notFinish = true
                                             -- 但如果自己没学这个专业了，则清空
                                             if ZL.IsMe(realmID, player) and not IsLearnSkill(skillID) then
-                                                _G[db].QuestCD[realmID][player][questName] = nil
+                                                dbData.QuestCD[realmID][player][questName] = nil
                                             end
                                         else
-                                            _G[db].QuestCD[realmID][player][questName] = nil
+                                            dbData.QuestCD[realmID][player][questName] = nil
                                         end
                                     end
                                 end
@@ -433,9 +452,10 @@ ZL.Init(function()
         BGLite_equip.ZL.tradeSkillCooldown[realmID] = BGLite_equip.ZL.tradeSkillCooldown[realmID] or {}
         BGLite_equip.ZL.tradeSkillCooldown[realmID][ZL.myName] = BGLite_equip.ZL.tradeSkillCooldown[realmID][ZL.myName] or {}
 
-        -- 无限服三件套：炼金转化 / 制皮筛盐（看筛盐器物品CD） / 裁缝洗布
+        -- 无限服：炼金转化 / 制皮筛盐（看筛盐器物品CD） / 裁缝洗布 / 潜心研究
         local tbl = {
             alchemy = {
+                action = "recipe",
                 name = L["炼金转化"],
                 name2 = L["炼金术"],
                 skillLineID = 171,
@@ -443,6 +463,7 @@ ZL.Init(function()
                 icon = "Interface/Icons/trade_alchemy",
             },
             leatherworking = {
+                action = "item",
                 name = L["制皮筛盐"],
                 name2 = L["制皮"],
                 skillLineID = 165,
@@ -451,11 +472,19 @@ ZL.Init(function()
                 icon = "Interface/Icons/trade_leatherworking",
             },
             tailor = {
+                action = "recipe",
                 name = L["裁缝洗布"],
                 name2 = L["裁缝"],
                 skillLineID = 197,
                 spell = 18560, -- 月布
                 icon = "Interface/Icons/trade_tailoring",
+            },
+            focusedResearch = {
+                action = "spell",
+                name = L["潜心研究"],
+                spell = 1225469,
+                icon = 133740,
+                requiresKnownSpell = true,
             },
         }
         local FBCDchoice = BGLite_equip.ZL.FBCDchoice or {}
@@ -472,34 +501,58 @@ ZL.Init(function()
         ZL.professionCDInfo = tbl
 
         local myCD = BGLite_equip.ZL.tradeSkillCooldown[realmID][ZL.myName]
+        local isSpellKnown = C_SpellBook and C_SpellBook.IsSpellKnown or IsPlayerSpell or IsSpellKnown
+        local function GetRemainingCooldown(v, getTime)
+            local startTime, duration
+            if v.item and C_Item.GetItemCooldown then
+                startTime, duration = C_Item.GetItemCooldown(v.item)
+            elseif ZL.IsNewUI then
+                local info = C_Spell.GetSpellCooldown(v.spell)
+                startTime = info and info.startTime
+                duration = info and info.duration
+            else
+                startTime, duration = GetSpellCooldown(v.spell)
+            end
+            if not ZL.IsSecret(startTime) and not ZL.IsSecret(duration)
+                and startTime and duration then
+                if duration <= 2 then return 0 end
+                -- 服务器时间可能带 2^32 偏移，先换算成本地 GetTime 口径
+                startTime = startTime > getTime and (startTime - 2 ^ 32 / 1000) or startTime
+                return startTime + duration - getTime
+            end
+        end
+
         local function GetCooldown()
             local time = GetServerTime()
             local getTime = GetTime()
+            local changed = false
             for profession, v in pairs(tbl) do
-                local startTime, duration, cooldown
-                if v.item and C_Item.GetItemCooldown then
-                    startTime, duration = C_Item.GetItemCooldown(v.item)
-                elseif ZL.IsNewUI then
-                    local info = C_Spell.GetSpellCooldown(v.spell)
-                    startTime = info and info.startTime
-                    duration = info and info.duration
-                else
-                    startTime, duration = GetSpellCooldown(v.spell)
-                end
-                if not ZL.IsSecret(startTime) and not ZL.IsSecret(duration)
-                    and startTime and duration and duration > 2 then
-                    -- 服务器时间可能带 2^32 偏移，先换算成本地 GetTime 口径
-                    startTime = startTime > getTime and (startTime - 2 ^ 32 / 1000) or startTime
-                    cooldown = startTime + duration - getTime
-                end
-                if cooldown and cooldown > 0 then
+                local previous = myCD[profession]
+                local known = not v.requiresKnownSpell or isSpellKnown(v.spell)
+                local cooldown = known and GetRemainingCooldown(v, getTime)
+                if not known then
+                    myCD[profession] = nil
+                elseif cooldown and cooldown > 0 then
                     myCD[profession] = {
                         class = select(2, UnitClass("player")),
                         resettime = cooldown,
                         endtime = cooldown + time,
                         ready = nil,
                     }
+                elseif v.requiresKnownSpell and cooldown then
+                    local record = myCD[profession]
+                    -- 自然到期交给 UpdateProfessionCD 发送提醒。
+                    if not record or (record.endtime and record.endtime > time) then
+                        myCD[profession] = { class = select(2, UnitClass("player")), ready = true }
+                    end
                 end
+                local current = myCD[profession]
+                if (not previous) ~= (not current) or (previous and current and previous.ready ~= current.ready) then
+                    changed = true
+                end
+            end
+            if changed and ZL.canClickProfessionCD and ZL.FBCDFrame and ZL.FBCDFrame.click then
+                ZL.RefreshFBCDFrame()
             end
         end
 
@@ -513,6 +566,10 @@ ZL.Init(function()
             pending = true
             ZL.After(1, Go)
         end
+        ZL.RegisterEvent("SPELLS_CHANGED", QueueCooldownUpdate)
+        ZL.RegisterEvent("PLAYER_TALENT_UPDATE", QueueCooldownUpdate)
+        ZL.RegisterEvent("TRAIT_CONFIG_UPDATED", QueueCooldownUpdate)
+        ZL.RegisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED", QueueCooldownUpdate)
         ZL.RegisterEvent("BAG_UPDATE_COOLDOWN", QueueCooldownUpdate)
         ZL.RegisterEvent("PLAYER_REGEN_ENABLED", QueueCooldownUpdate)
         ZL.RegisterEvent("SPELL_UPDATE_COOLDOWN", function()
@@ -525,6 +582,7 @@ ZL.Init(function()
         local function UpdateProfessionCD()
             local time = GetServerTime()
             local delay = 3
+            local becameReady = false
             for _, dbName in pairs(dbNames) do
                 local data = dbName == AddonName and BGLite_equip.ZL or _G[dbName]
                 if data and data.tradeSkillCooldown then
@@ -537,6 +595,7 @@ ZL.Init(function()
                                             v.resettime = nil
                                             v.endtime = nil
                                             v.ready = true
+                                            becameReady = true
                                             -- 只提醒本账号：其他子账号的 endtime 删不掉，否则会重复提醒
                                             if dbName == AddonName and tbl[profession]
                                                 and (BGLite_equip.ZL.FBCDchoice or {}).professionCD == 1 then
@@ -548,6 +607,9 @@ ZL.Init(function()
                                                 local colorName = color and "|c" .. color .. name .. "|r" or name
                                                 local msg = ZL.STC_g1(format(L["%s：%s已就绪！"], colorName, tbl[profession].name))
                                                 ZL.After(delay, function()
+                                                    -- 需要天赋才会的技能，记完就忘掉了就不再提醒
+                                                    if tbl[profession].requiresKnownSpell and ZL.IsMe(rid, player)
+                                                        and not isSpellKnown(tbl[profession].spell) then return end
                                                     ZL.SendSystemMessage(msg)
                                                     local pack = BGLite_equip.options.Sound
                                                     if pack and BG and BG["sound_" .. profession .. "Ready" .. pack] then
@@ -568,6 +630,9 @@ ZL.Init(function()
                     end
                 end
             end
+            if becameReady and ZL.canClickProfessionCD and ZL.FBCDFrame and ZL.FBCDFrame.click then
+                ZL.RefreshFBCDFrame()
+            end
         end
 
         -- 专业遗忘了就删掉对应CD记录
@@ -581,7 +646,8 @@ ZL.Init(function()
                 learned[skillLineID] = true
             end
             for profession, v in pairs(tbl) do
-                if not learned[v.skillLineID] then
+                -- 潜心研究没有 skillLineID，是否学会由 requiresKnownSpell 判定，不走遗忘清理
+                if v.skillLineID and not learned[v.skillLineID] then
                     myCD[profession] = nil
                 end
             end
@@ -644,6 +710,26 @@ ZL.Init(function()
 
     -- 获取货币信息
     do
+        -- 军衔（无限服：大阵营 2800 的声望等级即军衔等级）
+        local function UpdatePvPRank()
+            if not (C_MajorFactions and C_MajorFactions.GetMajorFactionProgressionInfo) then return end
+            local info = C_MajorFactions.GetMajorFactionProgressionInfo(2800)
+            if not info or not info.renownLevel then return end
+            local level = info.renownLevel
+            local title = PVP_RANK_0_NAME
+            if level > 0 then
+                local faction = UnitFactionGroup("player") == "Alliance" and 1 or 0
+                title = GetText(format("PVP_RANK_%d_%d", Enum.PvPRanks.Rank_1 + level - 1, faction), UnitSex("player"))
+            end
+            BGLite_equip.ZL[MONEY][realmID][ZL.myName].pvpRank = {
+                level = level,
+                title = title,
+                season = GetCurrentArenaSeason(),
+                points = info.renownReputationEarned,
+                threshold = info.renownLevelThreshold,
+            }
+        end
+
         function ZL.MONEYupdate()
             local tbl = {}
             tbl.player = ZL.myName
@@ -699,6 +785,9 @@ ZL.Init(function()
                     tbl[v.id] = { count = count, tex = tex, isItem = true, quest = questsCompleted, }
                 elseif v.type == "xp" then
                     tbl.xp = BGLite_equip.ZL[MONEY][realmID][ZL.myName].xp
+                elseif v.type == "pvpRank" then
+                    UpdatePvPRank()
+                    tbl.pvpRank = BGLite_equip.ZL[MONEY][realmID][ZL.myName].pvpRank
                 elseif v.type ~= "equip" and C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo then
                     local info = C_CurrencyInfo.GetCurrencyInfo(v.id)
                     if info then
@@ -741,18 +830,19 @@ ZL.Init(function()
         local function UpdateCD()
             local time = GetServerTime()
             for _, db in ipairs(dbNames) do
-                if _G[db] and _G[db][MONEY] then
-                    for realmID in pairs(_G[db][MONEY]) do
-                        if type(realmID) == "number" and type(_G[db][MONEY][realmID]) == "table" then
-                            for player in pairs(_G[db][MONEY][realmID]) do
-                                for id, v in pairs(_G[db][MONEY][realmID][player]) do
+                local dbData = GetDBData(db)
+                if dbData and dbData[MONEY] then
+                    for realmID in pairs(dbData[MONEY]) do
+                        if type(realmID) == "number" and type(dbData[MONEY][realmID]) == "table" then
+                            for player in pairs(dbData[MONEY][realmID]) do
+                                for id, v in pairs(dbData[MONEY][realmID][player]) do
                                     if type(v) == "table" and v.weekTimestamp and time >= v.weekTimestamp then
-                                        _G[db][MONEY][realmID][player][id].weekTimestamp = nil
+                                        dbData[MONEY][realmID][player][id].weekTimestamp = nil
                                         if v.weekCount then
-                                            _G[db][MONEY][realmID][player][id].weekCount = 0
+                                            dbData[MONEY][realmID][player][id].weekCount = 0
                                         end
                                         if v.totalMax then
-                                            _G[db][MONEY][realmID][player][id].totalMax = 0
+                                            dbData[MONEY][realmID][player][id].totalMax = 0
                                         end
                                     end
                                 end
@@ -771,6 +861,7 @@ ZL.Init(function()
         ZL.RegisterEvent({ "CURRENCY_DISPLAY_UPDATE", "PLAYER_MONEY", "BAG_UPDATE_DELAYED" }, function()
             C_Timer.After(0.5, ZL.MONEYupdate)
         end)
+        ZL.RegisterEvent({ "UPDATE_FACTION", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED" }, UpdatePvPRank)
     end
 
     -- 获取双倍经验
@@ -778,22 +869,55 @@ ZL.Init(function()
         -- 创建插件框架
         local race = select(2, UnitRace("player"))
         local isPanda = race == "Pandaren"
+        local restedTreeID, restedNodeID, restedRank
+
         local function UpdateXP()
             local exhaustion = GetXPExhaustion() -- 获取剩余双倍经验值
-            local per = 0
-            if exhaustion then
-                local maxXP = UnitXPMax("player")
-                per = exhaustion / maxXP * 100
-            end
-            BGLite_equip.ZL[MONEY][realmID][ZL.myName].xp = {
-                per = format("%.1f", per),
+            local maxXP = UnitXPMax("player")
+            local per = exhaustion and maxXP > 0 and exhaustion / maxXP * 100 or 0
+            local player = BGLite_equip.ZL[MONEY][realmID][ZL.myName]
+            player.xp = {
+                per = per,
                 perNow = format("%d", per),
                 time = GetServerTime(),
                 resting = IsResting(),
                 isPanda = isPanda,
+                restedRank = restedRank or (player.xp and player.xp.restedRank),
             }
         end
-        ZL.Init2(UpdateXP)
+
+        -- 传承天赋「精神抖擞」：每级提高双倍经验上限与积累速度
+        local function ReadRestedTalentRank()
+            if restedNodeID then
+                local configID = C_Traits.GetConfigIDByTreeID(restedTreeID)
+                local node = configID and C_Traits.GetNodeInfo(configID, restedNodeID)
+                return node and node.activeRank
+            end
+            local trees = Constants and Constants.LegacyConsts
+            for _, treeID in ipairs(trees and { trees.LEGACY_TREE_PROGRESSION_ID, trees.LEGACY_TREE_ADVENTURE_ID, trees.LEGACY_TREE_PROFESSIONS_ID } or {}) do
+                local configID = C_Traits.GetConfigIDByTreeID(treeID)
+                if configID then
+                    for _, nodeID in ipairs(C_Traits.GetTreeNodes(treeID) or {}) do
+                        local node = C_Traits.GetNodeInfo(configID, nodeID)
+                        for _, entryID in ipairs(node and node.entryIDs or {}) do
+                            local entry = C_Traits.GetEntryInfo(configID, entryID)
+                            local def = entry and entry.definitionID and C_Traits.GetDefinitionInfo(entry.definitionID)
+                            if def and def.spellID == 1225478 then -- 精神抖擞
+                                restedTreeID, restedNodeID = treeID, nodeID
+                                return node.activeRank
+                            end
+                        end
+                    end
+                end
+            end
+        end
+
+        local function UpdateRestedTalent()
+            restedRank = ReadRestedTalentRank() or restedRank
+            UpdateXP()
+        end
+        ZL.Init2(UpdateRestedTalent)
+        ZL.RegisterEvent({ "TRAIT_CONFIG_CREATED", "TRAIT_CONFIG_UPDATED", "TRAIT_CONFIG_LIST_UPDATED" }, UpdateRestedTalent)
         ZL.RegisterEvent({ "PLAYER_XP_UPDATE", "UPDATE_EXHAUSTION", "PLAYER_LEVEL_UP", "PLAYER_UPDATE_RESTING" }, UpdateXP)
 
         function ZL.UpdateXP()
@@ -812,7 +936,10 @@ ZL.Init(function()
                                 if v.xp.isPanda then
                                     panda = 0.5
                                 end
-                                v.xp.perNow = min(150, format("%d", tonumber(v.xp.per) + (time - v.xp.time) / (60 * 60 * 8 * num * panda) * 5))
+                                local bonusPercent = (v.xp.restedRank or 0) * 4
+                                local gain = (time - v.xp.time) / (60 * 60 * 8 * num * panda) * 5
+                                local cap = 150 * (100 + bonusPercent) / 100
+                                v.xp.perNow = floor(min(cap, tonumber(v.xp.per) + gain * (100 + bonusPercent) / 100))
                             end
                         end
                     end

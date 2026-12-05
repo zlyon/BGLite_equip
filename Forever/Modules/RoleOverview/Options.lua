@@ -848,13 +848,18 @@ ZL.Init(function()
             end)
             return frame
         end
-        -- FBCDall_table 顺序：团本 / 专业CD / 声望
-        local professionEnd = ZL.FBCount + (ZL.skillCount or 0)
+        -- FBCDall_table 顺序：团本 / 周常 / 专业CD / 声望
+        local questEnd = ZL.FBCount + (ZL.dayQuestCount or 0)
+        local professionEnd = questEnd + (ZL.skillCount or 0)
         lastFrame = CreateTitle(L["团本"], "00BFFF")
         CreateFBCDbutton(1, ZL.FBCount)
-        if professionEnd > ZL.FBCount then
+        if questEnd > ZL.FBCount then
+            lastFrame = CreateTitle(L["周常"], "FF8C00")
+            CreateFBCDbutton(ZL.FBCount + 1, questEnd)
+        end
+        if professionEnd > questEnd then
             lastFrame = CreateTitle(L["专业CD"], "ADFF2F")
-            CreateFBCDbutton(ZL.FBCount + 1, professionEnd)
+            CreateFBCDbutton(questEnd + 1, professionEnd)
         end
         lastFrame = CreateTitle(L["声望"], "FFFF00")
         CreateFBCDbutton(professionEnd + 1, #ZL.FBCDall_table)

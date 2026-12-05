@@ -1,4 +1,16 @@
-- Role Overview on the Forever realm now tracks profession cooldowns (Alchemy transmute / Leatherworking salt / Tailoring cloth). A new "Profession CD" section appears in Settings - Overview; each finished cooldown is announced in chat with a sound.
-- 无限服角色总览新增「专业CD」：炼金转化（点化奥金）、制皮筛盐（看筛盐器CD）、裁缝洗布（月布）。设置-总览里新增「专业CD」分区，对应CD到期会在聊天框提醒并播放提示音，可单独勾掉某一项不再提醒。
-- Role Overview on the Forever realm now has a Battleground Marks column (Alterac Valley / Warsong Gulch / Arathi Basin / Darkspear Isles). Enabled by default; uncheck it under Settings - Overview - Currency.
-- 无限服角色总览的货币区新增「战场牌子」列（奥特兰克山谷 / 战歌峡谷 / 阿拉希盆地 / 暗矛群岛），默认勾选，可在设置-总览-货币里取消。
+- Role Overview on the Forever realm now has a PvP Rank column; hover it to see the rank title, season and progress.
+- 无限服角色总览新增「军衔」列，鼠标移上去可看到军衔称号、赛季与进度。
+- Role Overview now tracks the Treasure Bay weekly quest (a separate "Weekly" section in Settings - Overview).
+- 无限服角色总览新增「周常」（藏宝海湾副本周常），设置-总览里单独分区，交任务后自动打勾。
+- Gold is now shown as the full number with thousand separators instead of an abbreviated value.
+- 金币栏改为显示完整数字（带千分位），不再缩写为「万」。
+- Rested experience (double XP) cap and accumulation rate now scale correctly with the Legacy talent.
+- 双倍经验现在会按角色的传承天赋显示正确的上限与积累速度。
+- Profession CD now includes "Focused Research"; when a cooldown is ready you can click it to use directly (cloth / transmute / salt).
+- 专业技能CD新增传承天赋「潜心研究」；CD就绪时可直接点击「就绪」二字使用（洗布 / 转化 / 筛盐）。
+- Enchant detection now covers 24 more Forever-realm enchant IDs, so the missing-enchant hint in the equipment panel is accurate.
+- 补齐 24 条无限服附魔编号，装备面板的「缺少附魔」提示更准确。
+- Raid IDs for Mount Hyjal and Deepholm are corrected so their progress displays properly.
+- 修正海加尔峰、深穴的副本ID，这两个团本的进度能正常显示了。
+- Fixed: raid CDs, daily/weekly quests and currency weekly caps of other characters were never cleared after reset.
+- 修复多角色的团本CD、日常/周常、货币每周上限在重置后不自动清除的问题。

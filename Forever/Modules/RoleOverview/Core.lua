@@ -109,6 +109,144 @@ local function GetYesPoint(FBCDchoice_table, ii, text_table, n, playerIndex, isN
     end
 end
 
+local function ProfessionCDText(info, record)
+    return (record.ready and "|cff00ff00" .. READY .. "|r" or ZL.SecondsToTime(record.resettime, true))
+        .. AddTexture(info.icon)
+end
+
+-- 制品类（洗布、转化）直接调用专业界面制作
+local function CraftOverviewRecipe(button)
+    if InCombatLockdown() then return end
+    local info = button.info
+    local current = C_TradeSkillUI.GetBaseProfessionInfo()
+    if not (ProfessionsFrame and ProfessionsFrame:IsShown() and current and current.professionID == info.skillLineID) then
+        OpenProfessionUIToSkillLine(info.skillLineID)
+        if not (ProfessionsFrame and ProfessionsFrame:IsShown()) then return end
+    end
+    C_TradeSkillUI.CraftRecipe(info.spell, 1, {})
+end
+
+local function ShowProfessionTip(button)
+    GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+    if button.info.item then
+        GameTooltip:SetItemByID(button.info.item)
+    else
+        GameTooltip:SetSpellByID(button.info.spell)
+    end
+    if not InCombatLockdown() then
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(AddTexture('LEFT') .. L["点击使用"], 1, 0.82, 0)
+    end
+    GameTooltip:Show()
+end
+
+-- 点击置顶时让总览和安全按钮一起上浮；总览仍可独立移动和隐藏。
+local professionWindowLayer
+if ZL.canClickProfessionCD then
+    professionWindowLayer = CreateFrame("Frame", nil, UIParent)
+    professionWindowLayer:SetAllPoints(UIParent)
+    professionWindowLayer:SetFrameStrata("HIGH")
+    professionWindowLayer:SetToplevel(true)
+    -- 信号系统会单独检测置顶框体，即使该框体不接收鼠标。
+    professionWindowLayer:SetAttribute("ping-top-level-pass-through", true)
+    professionWindowLayer:EnableMouse(false)
+end
+
+local professionButtons = {}
+local function SyncProfessionButton(slot)
+    if InCombatLockdown() then return end
+    local left, bottom, width, height = slot:GetRect()
+    if not left or not bottom then return end
+
+    local info = slot.info
+    local button = professionButtons[info]
+    if not button then
+        button = CreateFrame("Button", nil, professionWindowLayer, "SecureActionButtonTemplate,SecureHandlerStateTemplate")
+        button:Hide()
+        button.info = info
+        button:RegisterForClicks("LeftButtonDown", "LeftButtonUp")
+        button:SetAttribute("type1", info.action)
+        if info.action == "item" then
+            button:SetAttribute("item1", "item:" .. info.item)
+        else
+            button:SetAttribute("spell1", info.spell)
+        end
+        button:SetAttribute("_onstate-combat", "if newstate == '1' then self:Hide() end")
+        RegisterStateDriver(button, "combat", "[combat] 1; 0")
+        button:SetScript("OnEnter", ShowProfessionTip)
+        button:SetScript("OnLeave", GameTooltip_Hide)
+        professionButtons[info] = button
+    end
+
+    local scale = slot:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    left, bottom, width, height = left * scale, bottom * scale, width * scale, height * scale
+    if left ~= button.slotLeft or bottom ~= button.slotBottom then
+        button:ClearAllPoints()
+        button:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", left, bottom)
+        button.slotLeft, button.slotBottom = left, bottom
+    end
+    if width ~= button.slotWidth or height ~= button.slotHeight then
+        button:SetSize(width, height)
+        button.slotWidth, button.slotHeight = width, height
+    end
+    local strata, level = slot:GetFrameStrata(), slot:GetFrameLevel() + 1
+    if button:GetFrameStrata() ~= strata then button:SetFrameStrata(strata) end
+    if button:GetFrameLevel() ~= level then button:SetFrameLevel(level) end
+    button.slot = slot
+    if not button:IsShown() then button:Show() end
+end
+
+local function HideProfessionButton(slot)
+    local button = professionButtons[slot.info]
+    if button and button.slot == slot and not InCombatLockdown() then button:Hide() end
+end
+
+local function DrawProfessionCD(mainFrame, records, x, y, isNewUI, interactive)
+    if not interactive then
+        local parts = {}
+        for profession, record in pairs(records) do
+            local info = ZL.professionCDInfo and ZL.professionCDInfo[profession]
+            if info and info.icon then tinsert(parts, ProfessionCDText(info, record)) end
+        end
+        local text = mainFrame:CreateFontString()
+        text:SetPoint("CENTER", mainFrame, "TOPLEFT", x, y)
+        text:SetFont(ns.Font, isNewUI and fontsize0 or fontsize, "OUTLINE")
+        text:SetTextColor(1, .82, 0)
+        text:SetText(table.concat(parts, isNewUI and "" or " "))
+        return
+    end
+    local width = 0
+    local group = CreateFrame("Frame", nil, mainFrame)
+    group:SetPoint("CENTER", mainFrame, "TOPLEFT", x, y)
+    for profession, record in pairs(records) do
+        local info = ZL.professionCDInfo and ZL.professionCDInfo[profession]
+        if info and info.icon then
+            local text = group:CreateFontString()
+            text:SetFont(ns.Font, isNewUI and fontsize0 or fontsize, "OUTLINE")
+            text:SetTextColor(1, .82, 0)
+            text:SetText(ProfessionCDText(info, record))
+            local gap = width > 0 and not isNewUI and 3 or 0
+            text:SetPoint("LEFT", group, "LEFT", width + gap, 0)
+            width = width + gap + text:GetWidth()
+            if info.action then
+                local slot = CreateFrame("Button", nil, group)
+                slot.info = info
+                slot:SetPoint("CENTER", text)
+                slot:SetSize(text:GetWidth(), height)
+                if info.action == "recipe" then
+                    slot:SetScript("OnEnter", ShowProfessionTip)
+                    slot:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                    slot:SetScript("OnClick", CraftOverviewRecipe)
+                else
+                    slot:SetScript("OnUpdate", SyncProfessionButton)
+                    slot:SetScript("OnHide", HideProfessionButton)
+                end
+            end
+        end
+    end
+    group:SetSize(width, height)
+end
+
 local function GetProCDMaxWidth()
     local professionCDStrWidth = 0
     for _, dbName in pairs(dbNames) do
@@ -121,9 +259,7 @@ local function GetProCDMaxWidth()
                         if ZL.professionCDInfo and ZL.professionCDInfo[profession] then
                             local icon = ZL.professionCDInfo[profession].icon
                             if icon then
-                                str = str .. (str == '' and '' or ' ')
-                                    .. (v.ready and "|cff00ff00" .. READY .. '|r' or ZL.SecondsToTime(v.resettime, true))
-                                    .. AddTexture(icon)
+                                str = str .. (str == '' and '' or ' ') .. ProfessionCDText(ZL.professionCDInfo[profession], v)
                             end
                         end
                     end
@@ -541,6 +677,8 @@ local function GetCount(db, id, _type)
         else
             count = UNKNOWN
         end
+    elseif _type == "pvpRank" then -- 军衔
+        count = type(v) == "table" and v.level and format(L["%d级"], v.level) or UNKNOWN
     elseif type(v) == "table" then -- 牌子/物品
         if v.isNotKnow then
             count = UNKNOWN
@@ -737,9 +875,8 @@ do
         local sum = {}
         for ii in ipairs(newTbl) do
             local pz = newTbl[ii].tbl
-            for i = 2, #MONEYchoice_table do
-                local info = MONEYchoice_table[i]
-                if info.type ~= "equip" then
+            for _, info in ipairs(MONEYchoice_table) do
+                if info.type ~= "title" and info.type ~= "equip" and info.type ~= "pvpRank" then
                     local id = info.id
                     sum[id] = sum[id] or 0
                     sum[id] = sum[id] + (tonumber(GetCount(pz, id, info.type)) or 0)
@@ -981,6 +1118,30 @@ function ZL.AddRoleOverviewNote(realmID, realmName, player, colorplayer, note)
     StaticPopup_Show(popupName, realmName .. colorplayer, nil, note)
 end
 
+-- 金币列宽要按「完整数字」量，量尺只建一次（放在文件作用域，别每次重绘都新建 FontString）
+local moneyMeasure
+local function GetMoneyColumnWidth(info, players, totals, isNewUI)
+    if not moneyMeasure then
+        moneyMeasure = UIParent:CreateFontString()
+        moneyMeasure:Hide()
+    end
+    moneyMeasure:SetFont(ns.Font, fontsize, "OUTLINE")
+    moneyMeasure:SetText(isNewUI and "" or (info.name2 or info.name))
+    local width = moneyMeasure:GetStringWidth()
+    local icon = " " .. AddTexture(info.tex)
+    local suffix = isNewUI and "" or icon
+    for _, player in ipairs(players) do
+        local amount = GetCount(player.tbl, info.id, info.type)
+        moneyMeasure:SetText(ZL.FormatNumber(amount, 0) .. suffix)
+        width = max(width, moneyMeasure:GetStringWidth())
+    end
+    if next(players) then
+        moneyMeasure:SetText(ZL.FormatNumber(GetCount(totals, info.id, info.type), 0) .. icon)
+        width = max(width, moneyMeasure:GetStringWidth())
+    end
+    return math.ceil(width) + 15
+end
+
 -- 角色总览UI
 function ZL.SetFBCD(self, position, click, refresh)
     local frameName
@@ -1130,7 +1291,7 @@ function ZL.SetFBCD(self, position, click, refresh)
     local totalwidth
     local FBCDwidth = 0
     -- 创建主框体
-    local mainFrame = CreateFrame("Frame", frameName, UIParent, "BackdropTemplate")
+    local mainFrame = CreateFrame("Frame", frameName, click and professionWindowLayer or UIParent, "BackdropTemplate")
     do
         mainFrame:SetBackdrop({
             bgFile = "Interface/ChatFrame/ChatFrameBackground",
@@ -1163,7 +1324,7 @@ function ZL.SetFBCD(self, position, click, refresh)
             tinsert(UISpecialFrames, frameName)
             mainFrame.click = true
             mainFrame:SetFrameStrata("HIGH")
-            mainFrame:SetToplevel(true)
+            mainFrame:SetToplevel(not professionWindowLayer)
             mainFrame:SetClampedToScreen(false)
             mainFrame:EnableMouse(true)
             mainFrame:SetMovable(true)
@@ -1313,9 +1474,11 @@ function ZL.SetFBCD(self, position, click, refresh)
         isNewUI_PlayerNameWidth = max(isNewUI_PlayerNameWidth, (itemWidth + 1) * maxItemCount + 15)
     end
 
-    -- 根据当前显示角色的最大物品数量调整物品列宽
+    -- 根据当前显示角色的数据调整列宽
     for _, info in ipairs(MONEYchoice_table) do
-        if info.type == "items" and info.minWidth then
+        if info.type == "money" then
+            info.width = max(info.minWidth or 70, GetMoneyColumnWidth(info, DB2, DB2sum, isNewUI))
+        elseif info.type == "items" and info.minWidth then
             local maxItemCount = 0
             for _, playerInfo in ipairs(DB2) do
                 local items = playerInfo.tbl[info.id]
@@ -1348,6 +1511,9 @@ function ZL.SetFBCD(self, position, click, refresh)
     end
 
     local professionCDStrWidth = professionCDIndex and GetProCDMaxWidth() or 0
+    if ZL.canClickProfessionCD and isNewUI then
+        isNewUI_PlayerNameWidth = max(isNewUI_PlayerNameWidth, professionCDStrWidth)
+    end
 
     --------- 角色团本完成总览 ---------
     do
@@ -1602,29 +1768,15 @@ function ZL.SetFBCD(self, position, click, refresh)
             -- BuffCD
 
             -- 专业CD
+            -- 专业CD
             if professionCDIndex then
-                local _fontsize = isNewUI and fontsize0 or fontsize
-                for _, dbName in pairs(dbNames) do
-                    local db = GetDBData(dbName)
-                    if db and db.tradeSkillCooldown and db.tradeSkillCooldown[realmID] and db.tradeSkillCooldown[realmID][player] then
-                        local str = ''
-                        for profession, v in pairs(db.tradeSkillCooldown[realmID][player]) do
-                            if ZL.professionCDInfo and ZL.professionCDInfo[profession] then
-                                local icon = ZL.professionCDInfo[profession].icon
-                                if icon then
-                                    str = str .. ((str == '' or isNewUI) and '' or ' ')
-                                        .. (v.ready and "|cff00ff00" .. READY .. '|r' or ZL.SecondsToTime(v.resettime, true))
-                                        .. AddTexture(icon)
-                                end
-                            end
-                        end
-                        local x, y = GetYesPoint(FBCDchoice_table, professionCDIndex, text_table, n, playerIndex, isNewUI)
-                        local t = mainFrame:CreateFontString()
-                        t:SetPoint("CENTER", ZL.FBCDFrame, "TOPLEFT", x, y)
-                        t:SetFont(ns.Font, _fontsize, "OUTLINE")
-                        t:SetTextColor(1, .82, 0)
-                        t:SetText(str)
-                    end
+                local db = v.isAccounts and MultiAccountDB or BGLite_equip.ZL
+                local byRealm = db.tradeSkillCooldown and db.tradeSkillCooldown[realmID]
+                if byRealm and byRealm[player] then
+                    local x, y = GetYesPoint(FBCDchoice_table, professionCDIndex, text_table, n, playerIndex, isNewUI)
+                    -- 只有「自己 + 当前登录角色」的图标可点，点一下就直接用（洗布/转化/筛盐）
+                    local interactive = ZL.canClickProfessionCD and click and not v.isAccounts and ZL.IsMe(realmID, player)
+                    DrawProfessionCD(mainFrame, byRealm[player], x, y, isNewUI, interactive)
                 end
             end
 
@@ -1766,8 +1918,11 @@ function ZL.SetFBCD(self, position, click, refresh)
                     if isNewUI and countString ~= L["未学"] and countString ~= UNKNOW then
                         setSmall = true
                     end
+                elseif not isNewUI and vv.type == "pvpRank" and info and info.level and info.level > 0 then
+                    countString = format("%s |A:UI-Character-Info-Honor-Icon-%d:0:0|a", count, info.level)
                 else
-                    countString = ZL.FormatNumber(count) .. (isNewUI and "" or " " .. AddTexture(rowTex))
+                    -- 金币不缩写，显示完整数字（千分位）
+                    countString = ZL.FormatNumber(count, vv.type == "money" and 0 or nil) .. (isNewUI and "" or " " .. AddTexture(rowTex))
                 end
 
                 local t_paizi = mainFrame:CreateFontString()
@@ -1853,6 +2008,24 @@ function ZL.SetFBCD(self, position, click, refresh)
                 else
                     t_paizi:SetText(countString)
                 end
+                -- 军衔：悬浮显示称号、赛季、进度
+                if vv.type == "pvpRank" and info and info.level then
+                    local hover = CreateFrame("Frame", nil, mainFrame)
+                    hover:SetAllPoints(t_paizi)
+                    hover:EnableMouseMotion(true)
+                    hover:SetScript("OnEnter", function(self)
+                        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                        GameTooltip:SetText(info.title or vv.name)
+                        if info.season and info.season > 0 then
+                            GameTooltip:AddLine(format(EXPANSION_SEASON_NAME, "", info.season))
+                        end
+                        if info.points and info.threshold then
+                            GameTooltip:AddLine(format(PVP_RANK_CURRENT_PROGRESS, info.points, info.threshold))
+                        end
+                        GameTooltip:Show()
+                    end)
+                    hover:SetScript("OnLeave", GameTooltip_Hide)
+                end
                 right = t_paizi
             end
 
@@ -1897,10 +2070,10 @@ function ZL.SetFBCD(self, position, click, refresh)
                 right = t_name
             end
 
-            for ii = 2, #MONEYchoice_table do
+            for ii = isNewUI and 1 or 2, #MONEYchoice_table do
                 local vv = MONEYchoice_table[ii]
                 local id = vv.id
-                local count = ZL.FormatNumber(GetCount(DB2sum, id, vv.type)) .. " " .. AddTexture(vv.tex) -- 牌子
+                local count = ZL.FormatNumber(GetCount(DB2sum, id, vv.type), vv.type == "money" and 0 or nil) .. " " .. AddTexture(vv.tex) -- 牌子
                 local t_paizi = mainFrame:CreateFontString()
                 t_paizi:SetFont(ns.Font, fontsize, "OUTLINE")
                 if isNewUI then
@@ -1917,7 +2090,7 @@ function ZL.SetFBCD(self, position, click, refresh)
                         t_paizi:SetPoint("TOPRIGHT", right, "TOPRIGHT", width, 0)
                     end
                 end
-                if id == "xp" or vv.type == "skill" or vv.type == "items" or vv.type == "equip" then
+                if id == "xp" or vv.type == "pvpRank" or vv.type == "skill" or vv.type == "items" or vv.type == "equip" then
                     t_paizi:SetText("")
                 else
                     t_paizi:SetText(count)

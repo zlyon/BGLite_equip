@@ -185,6 +185,7 @@ do
     ZL.onlyOneHard = true
     ZL.IsForever = true
     ZL.IsNewUI = true
+    ZL.canClickProfessionCD = true -- 角色总览支持点击专业 CD
 end
 
 function ZL.IsWLKFB()

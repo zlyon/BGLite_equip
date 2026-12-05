@@ -86,6 +86,9 @@ local function AddTexture(Texture, y, coord, width)
         coord = ":100:100:10:60:0:55"
         local t = "|T" .. Texture .. ":0:0:0:0" .. coord .. "|t"
         return t
+    elseif Texture == "PVP_RANK" then -- 军衔（按当前阵营取图标）
+        local faction = UnitFactionGroup("player") == "Horde" and "Horde" or "Alliance"
+        return "|A:UI-Character-Info-Honor-Icon-" .. faction .. ":0:0|a"
     elseif Texture == "QUEST" then -- 黄色感叹号
         tex = "Interface\\GossipFrame\\AvailableQuestIcon"
     elseif Texture == "logo" then
@@ -513,7 +516,13 @@ function ZL.IsMe(realmID, player)
     return realmID == ZL.realmID and player == ZL.myName
 end
 
-function ZL.GetNextWeekTime() -- 距离下周四还有多少秒
+function ZL.GetNextWeekTime() -- 距离下次周重置的秒数、重置时间戳
+    if C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset then
+        local seconds = C_DateAndTime.GetSecondsUntilWeeklyReset()
+        if seconds then
+            return seconds, GetServerTime() + seconds
+        end
+    end
     local resetDay = 2
     if ZL.IsCN() then
         resetDay = 4
@@ -547,7 +556,13 @@ function ZL.GetNextWeekTime() -- 距离下周四还有多少秒
     return nextThursdayTimestamp - currentTimestamp, nextThursdayTimestamp
 end
 
-function ZL.GetNextDayTime() -- 距离明天7点还有多少秒
+function ZL.GetNextDayTime() -- 距离下次日重置的秒数、重置时间戳
+    if C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset then
+        local seconds = C_DateAndTime.GetSecondsUntilDailyReset()
+        if seconds then
+            return seconds, GetServerTime() + seconds
+        end
+    end
     local currentTimestamp = GetServerTime()
     local tomorrow7amTimestamp
     local today = date("*t", currentTimestamp)

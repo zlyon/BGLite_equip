@@ -81,6 +81,16 @@ ZL.Init(function()
             BGLite_equip.ZL.MONEYchoice["battlegroundMarks"] = 1
         end)
 
+        -- 默认勾选军衔
+        ZL.Once("MONEYchoice", 261204, function()
+            BGLite_equip.ZL.MONEYchoice.pvpRank = 1
+        end)
+
+        -- 默认勾选周常
+        ZL.Once("FBCDchoice", 261129, function()
+            BGLite_equip.ZL.FBCDchoice.week1 = 1
+        end)
+
         -- 默认勾选专业CD
         ZL.Once("FBCDchoice", 261127, function()
             BGLite_equip.ZL.FBCDchoice.professionCD = 1
@@ -103,19 +113,23 @@ ZL.Init(function()
         ZL.factionTbl = {}
         ZL.FBCDall_table = {
             { name = 'OLforever', name2 = L['奥妮克希亚'], color = "00BFFF", fbId = 249, type = "fb" },
-            { name = 'HSforever', name2 = L['海加尔峰'], color = "00BFFF", fbId = -100, type = "fb" },
-            { name = 'BDforever', name2 = L['深穴'], color = "00BFFF", fbId = -100, type = "fb" },
+            { name = 'HSforever', name2 = L['海加尔峰'], color = "00BFFF", fbId = 2981, type = "fb" },
+            { name = 'BDforever', name2 = L['深穴'], color = "00BFFF", fbId = 3052, type = "fb" },
         }
         ZL.FBCount = #ZL.FBCDall_table
-        -- 专业CD（炼金转化 / 制皮筛盐 / 裁缝洗布）
+        -- 周常（藏宝海湾副本）
+        tinsert(ZL.FBCDall_table, { name = "week1", name2 = L["周常"], color = "FF8C00", type = "quest" })
+        ZL.dayQuestCount = #ZL.FBCDall_table - ZL.FBCount
+        -- 专业CD（炼金转化 / 制皮筛盐 / 裁缝洗布 / 潜心研究）
         tinsert(ZL.FBCDall_table, { name = "professionCD", name2 = L["专业技能CD"], color = "ADFF2F", type = "profession" })
         tinsert(ZL.FBCDall_table, { name = "ignore_alchemy", name2 = L["忽略炼金转化（需重载）"], color = "ADFF2F", type = "profession" })
         tinsert(ZL.FBCDall_table, { name = "ignore_leatherworking", name2 = L["忽略制皮筛盐（需重载）"], color = "ADFF2F", type = "profession" })
         tinsert(ZL.FBCDall_table, { name = "ignore_tailor", name2 = L["忽略裁缝洗布（需重载）"], color = "ADFF2F", type = "profession" })
-        ZL.skillCount = #ZL.FBCDall_table - ZL.FBCount
+        tinsert(ZL.FBCDall_table, { name = "ignore_focusedResearch", name2 = L["忽略潜心研究（需重载）"], color = "ADFF2F", type = "profession" })
+        ZL.skillCount = #ZL.FBCDall_table - ZL.FBCount - ZL.dayQuestCount
 
         ZL.MONEYall_table = {
-            { name = L["双倍经验"], color = "99ff99", type = "xp", id = "xp", tex = 1080931, width = 70 }, -- 双倍经验
+            { name = L["军衔"], color = "FF9793", type = "pvpRank", id = "pvpRank", tex = "PVP_RANK", width = 70 },
             -- 战场牌子：奥特兰克山谷 / 战歌峡谷 / 阿拉希盆地 / 暗矛群岛
             {
                 name = L["战场牌子"], color = "ffff00", type = "items", id = "battlegroundMarks",
@@ -126,9 +140,8 @@ ZL.Init(function()
             { color = "ffffff", id = 3469, width = 70 }, -- 褪色的安德麦雷亚尔
             { color = "ffffff", id = 3402, width = 70 }, -- 商人青睐
             { color = "ffffff", id = 1792, width = 70 }, -- 荣誉点数
-            { color = "ffffff", id = 3468, width = 70 }, -- 等级点数
             { color = "ffffff", id = 515, width = 70 }, -- 暗月奖券
-            { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, width = 80 }, -- 金币
+            { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, minWidth = 70, width = 80 }, -- 金币
         }
 
         -- 声望
@@ -168,8 +181,9 @@ ZL.Init(function()
             tex = 132402,
             width = 55,
         }
-        tinsert(ZL.MONEYall_table, 2, trinkets)
-        tinsert(ZL.MONEYall_table, 2, weapons)
+        tinsert(ZL.MONEYall_table, 1, { name = L["双倍经验"], color = "99ff99", type = "xp", id = "xp", tex = 1080931, width = 70 })
+        tinsert(ZL.MONEYall_table, 3, trinkets)
+        tinsert(ZL.MONEYall_table, 3, weapons)
 
         for i, v in ipairs(ZL.MONEYall_table) do
             if not v.type and type(v.id) == "number" then
