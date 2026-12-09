@@ -20,11 +20,28 @@ jobs:
         with:
           fetch-depth: 0
 
+      # 1.0.62 过渡版：_deps/BGLite 必须是官方 2.4.6+（自带 P7titan），否则打出来的
+      # 双包不是「官方版覆盖」，老用户机器上那份 KZtitan 版就换不掉。
+      - name: Verify BGLite snapshot
+        run: |
+          set -e
+          TOC=_deps/BGLite/BGLite.toc
+          DB=_deps/BGLite/Core/DB/DB.lua
+          [ -f "$TOC" ] || { echo "::error::缺少 $TOC"; exit 1; }
+          ver=$(grep -m1 '^## Version:' "$TOC" | sed 's/.*: *//' | tr -d '\r')
+          echo "BGLite snapshot: $ver"
+          python3 -c "import sys;v='$ver'.split('.');sys.exit(0 if (int(v[0]),int(v[1]))>=(2,4) else 1)" \
+            || { echo "::error::BGLite 版本 $ver 低于 2.4.6"; exit 1; }
+          grep -q 'P7titan' "$DB" || { echo "::error::DB.lua 没有 P7titan，快照不是官方 2.4.6"; exit 1; }
+          echo "OK"
+
       - name: Package and release
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         uses: BigWigsMods/packager@v2
         with:
-          args: -p 1716645
+          # ⛔ 1.0.62 过渡版只发 GitHub（玩家指定），故意不带 -p 1716645，
+          #    避免顺带把这一版推上 CurseForge。1.0.63 恢复 -p 1716645。
+          args: ''
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_KEY }}
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
@@ -38,7 +55,7 @@ jobs:
           CF_API_TOKEN: ''
           GITHUB_OAUTH: ''
 
-      # 干跑后打印产物结构，确认 zip 里只有 BGLite_equip/ 一个顶层目录
+      # 干跑后打印产物结构：1.0.62 过渡版应是 BGLite/（官方 2.4.6）+ BGLite_equip/ 两个顶层目录
       - name: Inspect archive (dry run)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
@@ -48,8 +65,10 @@ jobs:
             echo "===== $z"
             echo "--- 顶层目录 ---"
             unzip -Z1 "$z" | awk -F/ 'NF>1{print $1}' | sort | uniq -c
+            echo "--- BGLite（应为官方 2.4.6，含 P7titan、不含 KZtitan）---"
+            unzip -p "$z" BGLite/BGLite.toc | grep -E '^## (Version|Title)'
+            echo -n "P7titan 命中: "; unzip -p "$z" BGLite/Core/DB/DB.lua | grep -c 'P7titan' || true
+            echo -n "KZtitan 命中（应为 0）: "; unzip -p "$z" BGLite/Core/DB/DB.lua | grep -c 'KZtitan' || true
             echo "--- BGLite_equip 版本 ---"
-            unzip -p "$z" BGLite_equip/BGLite_equip.toc | grep -E '^## (Version|Interface)'
-            echo -n "包内是否夹带 BGLite/: "
-            if unzip -Z1 "$z" | grep -q '^BGLite/'; then echo "是（不该有）"; else echo "否（正确）"; fi
+            unzip -p "$z" BGLite_equip/BGLite_equip.toc | grep -E '^## Version'
           done
