@@ -20,6 +20,22 @@ jobs:
         with:
           fetch-depth: 0
 
+      # 拦截：_deps/BGLite 快照必须是含 P7 的 2.5.0+，否则打出来的双包没有 P7
+      - name: Verify BGLite snapshot
+        run: |
+          set -e
+          TOC=BGLite_equip/_deps/BGLite/BGLite.toc
+          BOSS=BGLite_equip/_deps/BGLite/Core/DB/DB_BossName.lua
+          [ -f "$TOC" ] || { echo "::error::缺少 $TOC"; exit 1; }
+          ver=$(grep -m1 '^## Version:' "$TOC" | sed 's/.*: *//')
+          echo "BGLite snapshot: $ver"
+          python3 -c "import sys;v='$ver'.split('.');sys.exit(0 if (int(v[0]),int(v[1]))>=(2,5) else 1)" \
+            || { echo "::error::BGLite 版本 $ver 低于 2.5.0"; exit 1; }
+          for k in 玛瑟里顿 莫加尔大王 卡拉赞; do
+            grep -q "$k" "$BOSS" || { echo "::error::DB_BossName 缺 $k，快照不是 P7 版"; exit 1; }
+          done
+          echo "OK"
+
       - name: Package and release
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         uses: BigWigsMods/packager@v2
@@ -37,3 +53,21 @@ jobs:
         env:
           CF_API_TOKEN: ''
           GITHUB_OAUTH: ''
+
+      # 干跑后打印产物结构，确认 zip 里是两个平级顶层目录
+      - name: Inspect archive (dry run)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          set -e
+          ls -la .release/*.zip
+          for z in .release/*.zip; do
+            echo "===== $z"
+            echo "--- 顶层目录 ---"
+            unzip -Z1 "$z" | awk -F/ 'NF>1{print $1}' | sort | uniq -c
+            echo "--- BGLite 抽查 ---"
+            unzip -p "$z" BGLite/BGLite.toc | grep -E '^## (Version|Title)'
+            echo -n "玛瑟里顿 命中: "; unzip -p "$z" BGLite/Core/DB/DB_BossName.lua | grep -c '玛瑟里顿' || true
+            echo -n "KZtitan 命中: "; unzip -p "$z" BGLite/Core/DB/DB.lua | grep -c 'KZtitan' || true
+            echo "--- BGLite_equip 版本 ---"
+            unzip -p "$z" BGLite_equip/BGLite_equip.toc | grep -E '^## Version'
+          done
