@@ -24,8 +24,8 @@ jobs:
       - name: Verify BGLite snapshot
         run: |
           set -e
-          TOC=BGLite_equip/_deps/BGLite/BGLite.toc
-          BOSS=BGLite_equip/_deps/BGLite/Core/DB/DB_BossName.lua
+          TOC=_deps/BGLite/BGLite.toc
+          BOSS=_deps/BGLite/Core/DB/DB_BossName.lua
           [ -f "$TOC" ] || { echo "::error::缺少 $TOC"; exit 1; }
           ver=$(grep -m1 '^## Version:' "$TOC" | sed 's/.*: *//')
           echo "BGLite snapshot: $ver"
