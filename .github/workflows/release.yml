@@ -27,7 +27,7 @@ jobs:
           TOC=_deps/BGLite/BGLite.toc
           BOSS=_deps/BGLite/Core/DB/DB_BossName.lua
           [ -f "$TOC" ] || { echo "::error::缺少 $TOC"; exit 1; }
-          ver=$(grep -m1 '^## Version:' "$TOC" | sed 's/.*: *//')
+          ver=$(grep -m1 '^## Version:' "$TOC" | sed 's/.*: *//' | tr -d '\r')
           echo "BGLite snapshot: $ver"
           python3 -c "import sys;v='$ver'.split('.');sys.exit(0 if (int(v[0]),int(v[1]))>=(2,5) else 1)" \
             || { echo "::error::BGLite 版本 $ver 低于 2.5.0"; exit 1; }
