@@ -10,6 +10,10 @@ on:
         description: 'Package only, skip all uploads'
         type: boolean
         default: false
+      tag:
+        description: 'Tag to release (e.g. v1.0.62). Required when re-syncing an existing version.'
+        type: string
+        default: ''
 
 jobs:
   release:
@@ -39,9 +43,10 @@ jobs:
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         uses: BigWigsMods/packager@v2
         with:
-          # ⛔ 1.0.62 过渡版只发 GitHub（玩家指定），故意不带 -p 1716645，
-          #    避免顺带把这一版推上 CurseForge。1.0.63 恢复 -p 1716645。
-          args: ''
+          # 1.0.62 双包：GitHub 与 CurseForge 都发（-p 1716645）。
+          # 补发同一版本时用 workflow_dispatch 的 tag 输入指定已存在的 tag，
+          # packager 会更新既有 release 资产并重新推 CF。
+          args: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && format('-p 1716645 -t {0}', inputs.tag) || '-p 1716645' }}
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_KEY }}
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
