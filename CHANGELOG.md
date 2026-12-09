@@ -1,10 +1,15 @@
-- Fixed boss order and encounter detection for Deephollow and Hyjal Summit, so loot is recorded on the correct boss row.
-- Added a clear notice when chat is locked during a boss encounter, instead of failing silently.
-- Added group-join welcome whispers on the Forever realm: they auto-send once your group is listed in the Group Finder.
-- Removed the mass-mail feature on the Forever realm, which cannot work with the 12.x client.
-- Bundled BGLite 2.5.0 with the new Phase 7 table (Karazhan, Gruul's Lair, Magtheridon's Lair) for the Titan realm.
-- 修正深穴与海加尔峰的 BOSS 顺序和击杀识别，装备现在会记录到对应的 BOSS 行。
-- BOSS 战中聊天被锁时，心愿/账单/改名/交易通报会明确提示，不再没有任何反应。
-- 无限服新增进组欢迎语：在队伍查找器创建活动后，有人进组会自动密语问候。
-- 移除了无限服的批量邮寄功能（12.x 客户端下无法实现）。
-- 双插件包附带 BGLite 2.5.0，时光服新增 P7 三本表格（卡拉赞／格鲁尔的巢穴／玛瑟里顿的巢穴）。
+- Titan realm: added the Phase 7 table (Karazhan, Gruul's Lair, Magtheridon's Lair).
+- Forever realm: fixed Deephollow and Hyjal Summit boss order, so loot is recorded on the correct boss row.
+- Forever realm: wish list, ledger, template rename and trade broadcasts now warn you when chat is locked in a boss encounter.
+- Forever realm: added group-join welcome whispers (party, raid, guild).
+- Forever realm: removed mass mail.
+- Fixed the merchant's item overview button being unclickable, and the "you are doing that too often" error popping up.
+
+---
+
+- 时光服：新增 P7 表格（卡拉赞／格鲁尔的巢穴／玛瑟里顿的巢穴）。
+- 无限服：修正深穴、海加尔峰的 BOSS 顺序，装备会记录到正确的 BOSS 行。
+- 无限服：心愿单、账单、模版改名、交易通报在 BOSS 战聊天被锁时会明确提示。
+- 无限服：新增进组欢迎语（小队／团队／公会）。
+- 无限服：移除批量邮寄。
+- 修复商品总览按钮无法点击、「你太快了」报错弹出的问题。
