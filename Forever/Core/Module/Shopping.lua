@@ -74,6 +74,7 @@ BG.Init2(function()
         bt:SetPoint("TOPRIGHT", -10, -30)
         bt:SetText(L["商品总览"])
         bt:SetSize(100, 25)
+        bt:SetFrameLevel(MerchantFrame:GetFrameLevel() + 10)
         bt:SetScript("OnClick", function(self)
             BG.PlaySound(1)
             if mainFrame:IsVisible() then

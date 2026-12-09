@@ -3577,8 +3577,8 @@ BG.Init(function()
                 BG.options["button" .. name] = f
             end
 
-            -- 启用批量邮寄工资
-            do
+            -- 启用批量邮寄工资（无限服已停用该功能）
+            if ns.enableSendMail then
                 h = h + 30
 
                 local name = "enableSendMail"

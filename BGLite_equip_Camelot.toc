@@ -5,7 +5,7 @@
 ## Author: zlyon
 ## LoadOnDemand: 0
 ## SavedVariables: BGLite_equip
-## Version: 1.0.59
+## Version: 1.0.60
 
 Forever\Locales\zhCN.lua
 Forever\Templates.xml
@@ -69,6 +69,7 @@ Forever\Core\Module\TradeHistory.lua
 Forever\Core\Module\MailHistory.lua
 Forever\Core\Module\SendMail.lua
 Forever\Core\Module\ChannelHistory.lua
+Forever\Core\Module\Welcome.lua
 Forever\Core\Module\ItemOutTime.lua
 Forever\Core\Module\QuickAccounting.lua
 Forever\Core\Module\Map.lua

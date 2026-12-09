@@ -673,6 +673,33 @@ BG.Init(function()
         end
 
         -- 进组欢迎语
+        BG.WelcomeMainFrame = CreateFrame("Frame", "BiaoGeWelcomeMainFrame", BG.MainFrame)
+        do
+            local mainFrame = BG.WelcomeMainFrame
+            mainFrame:Hide()
+            BG.BackBiaoGe(mainFrame)
+            BG.CreateDisableButton(mainFrame, "Welcome")
+            mainFrame:SetScript("OnShow", function()
+                BG.FrameHide(0)
+                BGLite_equip.lastFrame = "Welcome"
+                BG.HistoryMainFrame:Hide()
+                BG.TabButtonsFB:Hide()
+                if BG.NanDuDropDown then
+                    BG.NanDuDropDown.DropDown:Hide()
+                end
+            end)
+            mainFrame:SetScript("OnHide", function(self)
+                if not self:IsShown() and BGLite_equip.lastFrame == "Welcome" then
+                    BGLite_equip.lastFrame = nil
+                end
+            end)
+
+            local text = mainFrame:CreateFontString()
+            text:SetPoint("BOTTOMLEFT", BG.MainFrame, "BOTTOMLEFT", 35, 45)
+            text:SetFont(BIAOGE_TEXT_FONT, 20, "OUTLINE")
+            text:SetTextColor(0, 1, 0)
+            text:SetText(L["进组欢迎语"])
+        end
 
         -- 历史表格
         BG.HistoryMainFrame = CreateFrame("Frame", "BG.HistoryMainFrame", BG.MainFrame)
@@ -2279,28 +2306,9 @@ BG.Init(function()
             -- end
         end
     end)
-    -- 屏蔽你太快了
-    do
-        local oldFuc = UIErrorsFrame.AddMessage
-
-        local blockedErrorTexts = {
-            ERR_GENERIC_THROTTLE, -- "你太快了"
-        }
-
-        -- 自定义的过滤方法
-        function UIErrorsFrame:AddMessage(text, ...)
-            if not text then
-                return oldFuc(self, text, ...)
-            end
-
-            for _, blockedText in ipairs(blockedErrorTexts) do
-                if text == blockedText then
-                    return
-                end
-            end
-
-            return oldFuc(self, text, ...)
-        end
+    -- 屏蔽“你太快了”
+    if UIErrorsFrame.SetMessageTypeEnabled and LE_GAME_ERR_GENERIC_THROTTLE then
+        UIErrorsFrame:SetMessageTypeEnabled(LE_GAME_ERR_GENERIC_THROTTLE, false)
     end
     -- 橙片单价
     do

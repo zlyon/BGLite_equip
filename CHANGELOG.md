@@ -1,2 +1,10 @@
-- Removed the realm-name probe message that printed to chat at every login.
-- 移除了每次登录都会在聊天框打印的服名探测调试信息。
+- Fixed boss order and encounter detection for Deephollow and Hyjal Summit, so loot is recorded on the correct boss row.
+- Added a clear notice when chat is locked during a boss encounter, instead of failing silently.
+- Added group-join welcome whispers on the Forever realm: they auto-send once your group is listed in the Group Finder.
+- Removed the mass-mail feature on the Forever realm, which cannot work with the 12.x client.
+- Bundled BGLite 2.5.0 with the new Phase 7 table (Karazhan, Gruul's Lair, Magtheridon's Lair) for the Titan realm.
+- 修正深穴与海加尔峰的 BOSS 顺序和击杀识别，装备现在会记录到对应的 BOSS 行。
+- BOSS 战中聊天被锁时，心愿/账单/改名/交易通报会明确提示，不再没有任何反应。
+- 无限服新增进组欢迎语：在队伍查找器创建活动后，有人进组会自动密语问候。
+- 移除了无限服的批量邮寄功能（12.x 客户端下无法实现）。
+- 双插件包附带 BGLite 2.5.0，时光服新增 P7 三本表格（卡拉赞／格鲁尔的巢穴／玛瑟里顿的巢穴）。

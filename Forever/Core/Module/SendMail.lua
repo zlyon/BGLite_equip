@@ -1,5 +1,9 @@
 ﻿local AddonName, ns = ...
 
+-- 无限服（12.x 新 UI）暴雪已不开放批量邮寄所需的接口，功能无法生效，整模块停用
+ns.enableSendMail = not BG.IsNewUI
+if not ns.enableSendMail then return end
+
 
 local LibBG = ns.LibBG
 local L = ns.L

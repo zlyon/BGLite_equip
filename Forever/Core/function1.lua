@@ -984,6 +984,14 @@ function BG.IsSecret(value)
     return issecretvalue and value and issecretvalue(value)
 end
 
+function BG.InChatMessagingLockdown()
+    if not (C_ChatInfo and C_ChatInfo.InChatMessagingLockdown) then return false end
+    local ok, locked = pcall(C_ChatInfo.InChatMessagingLockdown)
+    if not ok then return false end
+    local ok2, res = pcall(function() return locked == true end)
+    return ok2 and res or false
+end
+
 function BG.InBoss()
     return issecretvalue and BG.IsNewUI and C_InstanceEncounter and C_InstanceEncounter.IsEncounterInProgress()
 end
