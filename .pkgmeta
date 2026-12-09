@@ -4,13 +4,9 @@ enable-nolib-creation: no
 manual-changelog: CHANGELOG.md
 changelog-title: BGLite_equip
 
-# BGLite 2.5.0（含 zlyon P7 补丁）作为第二个顶层目录一起打包。
-# packager 先把它复制进 .release/BGLite_equip/_deps/，
-# 再 mv 到 .release/BGLite/ 并加入 zip_root_dirs，最终 zip 内是两个平级目录。
-# 源目录必须在 ignore 之外，否则复制不进来、move 会静默跳过。
-move-folders:
-  BGLite_equip/_deps/BGLite: BGLite
-
+# 2026-12-09：官方 BGLite 2.4.6 已自带 P7 三本，取消「包内捆绑 BGLite」的双包策略。
+# 插件包只含 BGLite_equip/ 一个顶层目录；BGLite 由玩家装官方版
+# （toc 里的 ## Dependencies: BGLite 会强制要求它存在）。
 ignore:
   - README.md
   - docs
@@ -18,3 +14,4 @@ ignore:
   - .github
   - .gitignore
   - .pkgmeta
+  - _deps
