@@ -69,6 +69,16 @@ function BG.RoleOverviewUI()
             end
         end)
     end
+    -- 时光服 P7 三本（格鲁尔/玛瑟里顿/卡拉赞）：存量玩家一次性默认勾选（之后玩家可自行取消）
+    if BG.IsTitan then
+        BGE.Once("FBCDchoiceP7titan", 261209, function()
+            if BGLite_equip.FBCDchoice then
+                BGLite_equip.FBCDchoice["GLtitan"] = 1
+                BGLite_equip.FBCDchoice["MLtitan"] = 1
+                BGLite_equip.FBCDchoice["KZtitan"] = 1
+            end
+        end)
+    end
     if not BGLite_equip.FBCDchoice then
         BGLite_equip.FBCDchoice = {}
         if BG.IsVanilla then
@@ -105,6 +115,9 @@ function BG.RoleOverviewUI()
             BGLite_equip.FBCDchoice["week1"] = 1
             BGLite_equip.FBCDchoice["faction1156"] = 1
         elseif BG.IsTitan then
+            BGLite_equip.FBCDchoice["GLtitan"] = 1
+            BGLite_equip.FBCDchoice["MLtitan"] = 1
+            BGLite_equip.FBCDchoice["KZtitan"] = 1
             BGLite_equip.FBCDchoice["ULDtitan"] = 1
             BGLite_equip.FBCDchoice["SWtitan"] = 1
             BGLite_equip.FBCDchoice["ZAtitan"] = 1
@@ -610,6 +623,9 @@ function BG.RoleOverviewUI()
             }
         elseif BG.IsTitan then
             BG.FBCDall_table = {
+                { name = "GLtitan", name2 = L["格鲁尔"], color = "00BFFF", fbId = 565, type = "fb" },
+                { name = "MLtitan", name2 = L["玛胖"], color = "00BFFF", fbId = 544, type = "fb" },
+                { name = "KZtitan", name2 = L["卡拉赞"], color = "00BFFF", fbId = 532, type = "fb" },
                 { name = "ULDtitan", name2 = L["奥杜尔"], color = "00BFFF", fbId = 603, type = "fb" },
                 { name = "SWtitan", name2 = L["太阳井"], color = "00BFFF", fbId = 580, type = "fb" },
                 { name = "ZAtitan", name2 = L["祖阿曼"], color = "00BFFF", fbId = 568, type = "fb" },
@@ -646,7 +662,7 @@ function BG.RoleOverviewUI()
                 { name = "ignore_forge_taitanjinggang", name2 = L["忽略泰坦精钢（需重载）"], color = "ADFF2F", type = "profession" },
                 { name = "ignore_tailor_bingchuanbeibao", name2 = L["忽略冰川背包（需重载）"], color = "ADFF2F", type = "profession" },
             }
-            BG.FBCount = 16
+            BG.FBCount = 19
             BG.dayQuestCount = 8
             BG.skillCount = 8
             -- 声望
