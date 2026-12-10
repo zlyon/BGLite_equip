@@ -16,14 +16,80 @@ local function HookTuanJian()
     end
 end
 
+-- ===== 喵影 BIS 配装（MYGear）心愿单适配 =====
+-- 2026-12-10 玩家报：喵影「添加心愿单」聊天框提示成功，但 BGLite 心愿单 / 装备库
+-- 里一件都没有；手动加进去的，在喵影里又取消不掉。
+-- 根因在喵影自己的 DB/SourcesDB.lua：MapId2RaidName 只映射了 MC / SSC / NAXX /
+-- TOC / SW / ULD 六张表，P7 三本的 3457（卡拉赞）、3923（格鲁尔）、3836（玛瑟里顿）
+-- 全都没有 → GetItemSourceRaidName 返回 nil → 装备被静默跳过（失败列表为空，
+-- 所以照样打印「添加成功」），BG.SetHope 一次都没被调用过。
+-- 这里不动喵影任何文件，只包一层它的函数：原函数返回 nil 时，直接问 BGLite
+-- 「这件装备在哪张表的掉落里」，命中就返回那张表的键（P7 即 P7titan）。
+-- 好处：不写死表键，官方以后加副本也能自动兜住；喵影更新覆盖不到我们。
+local function ListHasID(t, itemID)
+    for i = 1, #t do
+        if t[i] == itemID then return true end
+    end
+    return false
+end
+
+local function FindFBByItem(itemID)
+    if type(itemID) ~= "number" then return nil end
+    if type(BG) ~= "table" or type(BG.Loot) ~= "table" then return nil end
+    for _, FB in ipairs(BG.FBtable or {}) do
+        local loot = BG.Loot[FB]
+        if type(loot) == "table" then
+            -- loot[难度]["bossN"] / "bossNother" 是纯数字数组；
+            -- ExchangeItems[兑换物ID] 是「可兑换装备」数组，兑换出来的装备也算这张表。
+            -- Currency 里存的是货币/数量字段，数字会和物品 ID 撞车，跳过。
+            for k, v in pairs(loot) do
+                if k ~= "Currency" and type(v) == "table" then
+                    if ListHasID(v, itemID) then return FB end
+                    for _, list in pairs(v) do
+                        if type(list) == "table" and ListHasID(list, itemID) then
+                            return FB
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+
+local function HookMyGear()
+    if BG.equipMyGearHooked then return end
+    local MY = _G["_MY"]                    -- 喵影 Init.lua: _G['_MY'] = private
+    if type(MY) ~= "table" then return end
+    local orig = MY.GetItemSourceRaidName
+    if type(orig) ~= "function" then return end
+    BG.equipMyGearHooked = true
+    -- _MY 的元表 __newindex 会拒绝覆盖已存在的键（Can't overwrite exist key），
+    -- 只能用 rawset 绕过去
+    rawset(MY, "GetItemSourceRaidName", function(itemID)
+        local ok, raidName, tokenID = pcall(orig, itemID)
+        if not ok then return nil end
+        if raidName then return raidName, tokenID end
+        local FB = FindFBByItem(itemID)
+        if FB then return FB, tokenID end
+        return nil, tokenID
+    end)
+end
+
 do
     local f = CreateFrame("Frame")
     f:RegisterEvent("ADDON_LOADED")
     f:SetScript("OnEvent", function(self, _, name)
         if name == "TuanJian" then
             HookTuanJian()
+        elseif name == "MYGear" then
+            HookMyGear()
         end
     end)
+    -- 本插件按字母序先于 MYGear 加载，正常靠事件触发；万一 MYGear 已在，立即补挂
+    if IsAddOnLoaded("MYGear") then
+        HookMyGear()
+    end
 end
 
 BGE.Init3(HookTuanJian)

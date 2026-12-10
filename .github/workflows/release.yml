@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
       tag:
-        description: 'Tag to release (e.g. v1.0.62). Required when re-syncing an existing version.'
+        description: 'Tag to release (e.g. v1.0.63). Required when re-syncing an existing version.'
         type: string
         default: ''
 
@@ -24,28 +24,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      # 1.0.62 过渡版：_deps/BGLite 必须是官方 2.4.6+（自带 P7titan），否则打出来的
-      # 双包不是「官方版覆盖」，老用户机器上那份 KZtitan 版就换不掉。
-      - name: Verify BGLite snapshot
-        run: |
-          set -e
-          TOC=_deps/BGLite/BGLite.toc
-          DB=_deps/BGLite/Core/DB/DB.lua
-          [ -f "$TOC" ] || { echo "::error::缺少 $TOC"; exit 1; }
-          ver=$(grep -m1 '^## Version:' "$TOC" | sed 's/.*: *//' | tr -d '\r')
-          echo "BGLite snapshot: $ver"
-          python3 -c "import sys;v='$ver'.split('.');sys.exit(0 if (int(v[0]),int(v[1]))>=(2,4) else 1)" \
-            || { echo "::error::BGLite 版本 $ver 低于 2.4.6"; exit 1; }
-          grep -q 'P7titan' "$DB" || { echo "::error::DB.lua 没有 P7titan，快照不是官方 2.4.6"; exit 1; }
-          echo "OK"
-
       - name: Package and release
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         uses: BigWigsMods/packager@v2
         with:
-          # 1.0.62 双包：GitHub 与 CurseForge 都发（-p 1716645）。
-          # 补发同一版本时用 workflow_dispatch 的 tag 输入指定已存在的 tag，
-          # packager 会更新既有 release 资产并重新推 CF。
+          # 1.0.63 起回归单插件包（不再捆绑 BGLite），GitHub 与 CurseForge 同步发布。
+          # 补发同一版本时用 workflow_dispatch 的 tag 输入指定已存在的 tag。
           args: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && format('-p 1716645 -t {0}', inputs.tag) || '-p 1716645' }}
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_KEY }}
@@ -60,7 +44,6 @@ jobs:
           CF_API_TOKEN: ''
           GITHUB_OAUTH: ''
 
-      # 干跑后打印产物结构：1.0.62 过渡版应是 BGLite/（官方 2.4.6）+ BGLite_equip/ 两个顶层目录
       - name: Inspect archive (dry run)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
@@ -68,12 +51,9 @@ jobs:
           ls -la .release/*.zip
           for z in .release/*.zip; do
             echo "===== $z"
-            echo "--- 顶层目录 ---"
+            echo "--- 顶层目录（应为单个 BGLite_equip/）---"
             unzip -Z1 "$z" | awk -F/ 'NF>1{print $1}' | sort | uniq -c
-            echo "--- BGLite（应为官方 2.4.6，含 P7titan、不含 KZtitan）---"
-            unzip -p "$z" BGLite/BGLite.toc | grep -E '^## (Version|Title)'
-            echo -n "P7titan 命中: "; unzip -p "$z" BGLite/Core/DB/DB.lua | grep -c 'P7titan' || true
-            echo -n "KZtitan 命中（应为 0）: "; unzip -p "$z" BGLite/Core/DB/DB.lua | grep -c 'KZtitan' || true
-            echo "--- BGLite_equip 版本 ---"
+            echo "--- 版本 ---"
             unzip -p "$z" BGLite_equip/BGLite_equip.toc | grep -E '^## Version'
+            echo -n "喵影适配命中: "; unzip -p "$z" BGLite_equip/Core/Integration.lua | grep -c 'HookMyGear' || true
           done

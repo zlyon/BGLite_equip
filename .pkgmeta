@@ -4,16 +4,6 @@ enable-nolib-creation: no
 manual-changelog: CHANGELOG.md
 changelog-title: BGLite_equip
 
-# ⭐ 1.0.62 过渡版：官方 BGLite 2.4.6 已自带 P7 三本，但装过 1.0.60/1.0.61 双包的
-# 用户机器上还留着我们改过的 2.5.0（键名 KZtitan、版本号更高，官方更新器不会
-# 覆盖）。这一版把官方 2.4.6 再捆一次，让更新流程一次性覆盖干净。
-# ⛔ 1.0.63 起拆除：删掉 _deps 与本段 move-folders，恢复单插件包。
-# packager 先把它复制进 .release/BGLite_equip/_deps/，再 mv 到 .release/BGLite/
-# 并加入 zip_root_dirs，最终 zip 内是两个平级目录。源目录必须在 ignore 之外，
-# 否则复制不进来、move 会静默跳过。
-move-folders:
-  BGLite_equip/_deps/BGLite: BGLite
-
 ignore:
   - README.md
   - docs
