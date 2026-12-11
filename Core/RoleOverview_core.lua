@@ -588,6 +588,27 @@ do
                                 tex = v.tex,
                                 isNotKnow = true
                             }
+                        elseif v.id == "customItems" then -- 自定义物品：实时算每个角色身上有多少
+                            local list = {}
+                            local configured = BGLite_equip.options.roleOverviewCustomItems
+                            if type(configured) == "table" then
+                                local playerBag = db.bag and db.bag[realmID] and db.bag[realmID][player]
+                                for _, info in ipairs(configured) do
+                                    local itemID = tonumber(info.id)
+                                    if itemID then
+                                        local count = 0
+                                        if BG.IsMe(realmID, player) and GetItemCount then
+                                            count = GetItemCount(itemID, true) or 0
+                                        elseif playerBag and BG.GetItemBagCount then
+                                            count = BG.GetItemBagCount(playerBag, itemID) or 0
+                                        end
+                                        if count > 0 then
+                                            tinsert(list, { id = itemID, count = count })
+                                        end
+                                    end
+                                end
+                            end
+                            copyTbl[realmID][player][v.id] = list
                         end
                     end
                     if not copyTbl[realmID][player].player then
@@ -1079,6 +1100,29 @@ function BGE.SetFBCD(self, position, click, refresh)
             end
         end
     end
+
+    -- 自定义物品列：开关与 ID 列表都在 设置-显示内容 里维护
+    local customItemList = BGLite_equip.options.roleOverviewCustomItems
+    local showCustomItems = BGLite_equip.options.roleOverviewShowCustomItem == 1
+        and type(customItemList) == "table" and #customItemList > 0
+    if showCustomItems then
+        local insertIndex = 1
+        for i, info in ipairs(MONEYchoice_table) do
+            if info.id == "trinkets" or info.id == "weapons" then
+                insertIndex = i + 1
+            end
+        end
+        tinsert(MONEYchoice_table, insertIndex, {
+            name = L["自定义物品"],
+            color = "FFD700",
+            type = "items",
+            id = "customItems",
+            tex = 133652,
+            width = max(60, 19 * #customItemList + (#customItemList - 1) + 8),
+            minWidth = 60,
+        })
+    end
+
     if not isNewUI then
         tinsert(MONEYchoice_table, 1, {
             name = L["角色"] .. " " .. BG.STC_dis("(" .. LEVEL .. ")"),

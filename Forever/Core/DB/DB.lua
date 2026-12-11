@@ -215,9 +215,9 @@ do
         for _, info in ipairs(BG.FBfromBossPosition.UBRSforever) do
             info.localName = L["黑石塔上层"]
         end
-        AddDB("BDforever", 3052, "P1", 10, nil, nil, nil, L['深穴'])
-        AddDB("HSforever", 2981, "P1", 20, nil, nil, nil, L['海加尔峰'])
-        AddDB("OLforever", 249, "P1", 40, nil, nil, nil)
+        AddDB("BDforever", 3052, "P1", 10, nil, { "BDforever", "HSforever", "OLforever", }, nil, L['深穴'])
+        AddDB("HSforever", 2981, "P1", 20, nil, { "BDforever", "HSforever", "OLforever", }, nil, L['海加尔峰'])
+        AddDB("OLforever", 249, "P1", 40, nil, { "BDforever", "HSforever", "OLforever", }, nil)
     end
 
     -- 装备库获取来源过滤

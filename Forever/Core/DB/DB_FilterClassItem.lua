@@ -23,6 +23,12 @@ BG.Init(function()
             BGLite_equip.FilterClassItemDB[RealmID][BG.myName] = {}
         end)
     end
+    -- 无限服猎人新增三个天赋方案，重新初始化过滤方案。
+    if BG.IsForever and class == "HUNTER" then
+        BG.Once("FilterClassItemDB" .. UnitGUID('player'), 261210, function()
+            BGLite_equip.FilterClassItemDB[RealmID][BG.myName] = {}
+        end)
+    end
     local db = BGLite_equip.FilterClassItemDB[RealmID][BG.myName]
 
     BG.FilterClassItemDB = {}
@@ -116,6 +122,7 @@ BG.Init(function()
             { name = "招架", value = STAT_PARRY, nothave = { jingzhun } },
             { name = "躲闪", value = STAT_DODGE, nothave = { jingzhun } },
             { name = "格挡", name2 = ITEM_MOD_BLOCK_RATING_SHORT, value = ITEM_MOD_BLOCK_VALUE_SHORT },
+            { name = "精准", name2 = STAT_EXPERTISE, value = jingzhun },
             { name = "攻击强度", value = ITEM_MOD_ATTACK_POWER_SHORT },
             { name = "武器技能", value = COMBAT_RATING_NAME1 },
             { name = "击中时可能", value = ITEM_SPELL_TRIGGER_ONPROC },
@@ -519,6 +526,40 @@ BG.Init(function()
         },
     }
 
+    -- 无限服猎人拆成三天赋方案
+    if BG.IsForever then
+        tinsert(BG.FilterClassItemInfo.HUNTER,
+            {
+                icon = "Interface/Icons/ability_hunter_beasttaming",
+                name = L["猎人-兽王"],
+                notUseWeapon = { "匕首", "拳套", "单手斧", "单手剑", "长柄武器", "法杖", },
+                notUseArmor = { "皮甲", },
+                useShuXing = lr1,
+                MainAttribute = { "敏捷", },
+            }
+        )
+        tinsert(BG.FilterClassItemInfo.HUNTER,
+            {
+                icon = "Interface/Icons/ability_marksmanship",
+                name = L["猎人-射击"],
+                notUseWeapon = { "匕首", "拳套", "单手斧", "单手剑", "长柄武器", "法杖", },
+                notUseArmor = { "皮甲", },
+                useShuXing = lr1,
+                MainAttribute = { "敏捷", },
+            }
+        )
+        tinsert(BG.FilterClassItemInfo.HUNTER,
+            {
+                icon = "Interface/Icons/ability_hunter_camouflage",
+                name = L["猎人-生存"],
+                notUseWeapon = { "弓", "弩", "枪" },
+                notUseArmor = { "皮甲", },
+                useShuXing = Insert(CopyTable(dps0), { "力量", "敏捷", "智力", "精神" }),
+                MainAttribute = { "敏捷", },
+            }
+        )
+    end
+
     BG.MaxFilter = #BG.FilterClassItemInfo[class]
     for index, v in ipairs(BG.FilterClassItemInfo[class]) do
         BG.FilterClassItemInfo[class][index].Class = { "过滤职业限定" }
@@ -603,6 +644,15 @@ BG.Init(function()
             end
         end
         -- 主属性
+    end
+
+    -- 无限服旧方案按职业预设补上新增的精准过滤。
+    if BG.IsForever then
+        BG.Once("FilterClassItemExpertise" .. UnitGUID("player"), 261210, function()
+            for index, preset in ipairs(BG.FilterClassItemInfo[class]) do
+                db[index].ShuXing["精准"] = tContains(preset.ShuXing, "精准") and 1 or nil
+            end
+        end)
     end
 
     -- 按钮图标

@@ -1200,7 +1200,72 @@ BGE.Init3(function()
             end
         end
 
-        -- 显示专精图标
+        -- 自定义物品
+        do
+            local name = "roleOverviewShowCustomItem"
+            BGLite_equip.options[name] = BGLite_equip.options[name] or 1
+            if type(BGLite_equip.options.roleOverviewCustomItems) ~= "table" then
+                BGLite_equip.options.roleOverviewCustomItems = {}
+            end
+            local ontext = {
+                L["显示自定义物品"],
+                L["在角色总览里显示你指定物品的数量（背包 + 银行 + 邮件）。"],
+                L["右边按「物品ID」填写，多个用英文逗号隔开，也可以直接 Shift+点击物品粘贴链接。"],
+            }
+            local f = O.CreateCheckButton(name, L["显示自定义物品"], roleOverview, 15, 0, ontext, true, { BG.RefreshFBCDFrame })
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", lastFrame, "BOTTOMLEFT", 0, -10)
+            BG.options["button" .. name] = f
+            lastFrame = f
+
+            local function ListToText()
+                local tbl = {}
+                for _, info in ipairs(BGLite_equip.options.roleOverviewCustomItems) do
+                    if info.id then tinsert(tbl, tostring(info.id)) end
+                end
+                return table.concat(tbl, ",")
+            end
+
+            local edit = CreateFrame("EditBox", nil, f, BG.editTemplate)
+            edit:SetSize(300, 20)
+            edit:SetPoint("LEFT", f, "LEFT", 250, 0)
+            edit:SetText(ListToText())
+            edit:SetAutoFocus(false)
+            BG.SetEditBaseClass(edit)
+            SetParent(edit, name)
+            edit:SetScript("OnEnterPressed", function(self)
+                local text = self:GetText() or ""
+                local list, seen = {}, {}
+                local function Add(id)
+                    id = tonumber(id)
+                    if id and id > 0 and not seen[id] then
+                        seen[id] = true
+                        tinsert(list, { id = id })
+                    end
+                end
+                if text:find("item:") then
+                    for itemID in text:gmatch("item:(%d+)") do
+                        Add(itemID)
+                    end
+                else
+                    for num in text:gmatch("%d+") do
+                        Add(num)
+                    end
+                end
+                BGLite_equip.options.roleOverviewCustomItems = list
+                self:SetText(ListToText())
+                self:ClearFocus()
+                if BG.RefreshFBCDFrame then
+                    BG.RefreshFBCDFrame()
+                end
+            end)
+            edit:SetScript("OnEscapePressed", function(self)
+                self:SetText(ListToText())
+                self:ClearFocus()
+            end)
+        end
+
+        -- 显示专精图标
         do
             local name = "roleOverviewShowTalent"
             BGLite_equip.options[name] = BGLite_equip.options[name] or 1

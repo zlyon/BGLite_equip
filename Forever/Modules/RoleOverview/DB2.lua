@@ -85,6 +85,10 @@ ZL.Init(function()
         ZL.Once("MONEYchoice", 261204, function()
             BGLite_equip.ZL.MONEYchoice.pvpRank = 1
         end)
+        -- 默认勾选等级点数（3468，取值见 Core.lua）
+        ZL.Once("MONEYchoice", 261210, function()
+            BGLite_equip.ZL.MONEYchoice[3468] = 1
+        end)
 
         -- 默认勾选周常
         ZL.Once("FBCDchoice", 261129, function()
@@ -140,29 +144,52 @@ ZL.Init(function()
             { color = "ffffff", id = 3469, width = 70 }, -- 褪色的安德麦雷亚尔
             { color = "ffffff", id = 3402, width = 70 }, -- 商人青睐
             { color = "ffffff", id = 1792, width = 70 }, -- 荣誉点数
+            { color = "ffffff", id = 3468, width = 70 }, -- 等级点数（取值见 Core.lua 的 3468 特判）
             { color = "ffffff", id = 515, width = 70 }, -- 暗月奖券
             { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, minWidth = 70, width = 80 }, -- 金币
         }
 
-        -- 声望
+        -- 声望（对齐 ZongLan v1.1.5 无限服全表，20 项）
         ZL.factionTbl = {
-            -- 1077, -- 破碎残阳
+            ZL.IsAlliance and 2586 or 2587, -- 贸易局
+            2819,                           -- 守望者
+            529,                            -- 银色黎明
+            609,                            -- 塞纳里奥议会
+            59,                             -- 瑟银兄弟会
+            2747,                           -- 树皮地洞
+            576,                            -- 木喉要塞
+            21,                             -- 藏宝海湾
+            369,                            -- 加基森
+            470,                            -- 棘齿城
+            577,                            -- 永望镇
+            2827,                           -- 爆破引线港
+            92,                             -- 吉尔吉斯半人马
+            93,                             -- 玛格拉姆半人马
+            2758,                           -- 夜爪德鲁伊
+
+            ZL.IsAlliance and 2740 or 2787, -- 肯瑞托 / 大地之环
+            ZL.IsAlliance and 2799 or 2798, -- 暗矛群岛：塞拉摩远征军 / 暗矛突袭者
+            ZL.IsAlliance and 890 or 889,   -- 战歌峡谷：银翼要塞 / 战歌氏族
+            ZL.IsAlliance and 509 or 510,   -- 阿拉希盆地：阿拉索联军 / 污染者
+            ZL.IsAlliance and 730 or 729,   -- 奥特兰克山谷：雷矛卫队 / 霜狼氏族
         }
-        tinsert(ZL.factionTbl, 1, ZL.IsAlliance and 2586 or 2587) -- 贸易局
-        if ZL.IsAlliance then
-            tinsert(ZL.factionTbl, 2740)                          -- 肯瑞托
-        end
         for _, id in ipairs(ZL.factionTbl) do
-            local name3
+            local info = C_Reputation.GetFactionDataByID(id)
             tinsert(ZL.FBCDall_table, {
                 name = "faction" .. id,
-                name2 = C_Reputation.GetFactionDataByID(id).name,
-                name3 = name3,
+                name2 = info and info.name or "",
                 id = id,
                 color = "FFFF00",
                 type = "faction"
             })
         end
+
+        -- 首次升级到 20 项声望时，默认全部勾选，避免用户以为没生效
+        ZL.Once("FBCDchoice", 261211, function()
+            for _, id in ipairs(ZL.factionTbl) do
+                BGLite_equip.ZL.FBCDchoice["faction" .. id] = 1
+            end
+        end)
 
         local trinkets = {
             name = L["饰品"],

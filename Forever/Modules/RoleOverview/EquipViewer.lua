@@ -28,7 +28,24 @@ ZL.Init(function()
         subClassIDs = { [2] = true, [3] = true, [18] = true }, -- 弓、枪、弩
     }
     local gemInfo = {}
+    -- 附魔检查（无限服环境：只有 IsForever 分支，见 Init.lua 的「其余版本分支已移除」）
     enchantCount = {
+        INVTYPE_HEAD = 1,                     -- 头
+        INVTYPE_CHEST = 1,                    -- 胸
+        INVTYPE_ROBE = 1,                     -- 胸
+        INVTYPE_LEGS = 1,                     -- 腿
+        INVTYPE_FEET = 1,                     -- 脚
+        INVTYPE_WRIST = 1,                    -- 手腕
+        INVTYPE_HAND = 1,                     -- 手
+        INVTYPE_2HWEAPON = 1,                 -- 双手武器
+        INVTYPE_WEAPON = 1,                   -- 单手武器
+        INVTYPE_WEAPONMAINHAND = 1,           -- 主手武器
+        INVTYPE_WEAPONOFFHAND = 1,            -- 副手武器
+        INVTYPE_SHIELD = 1,                   -- 盾牌
+        INVTYPE_RANGED = rangedEnchant,       -- 远程武器（弓/枪/弩）
+        INVTYPE_RANGEDRIGHT = rangedEnchant,  -- 远程武器槽
+        INVTYPE_NECK = 1,                     -- 项链
+        INVTYPE_HOLDABLE = 1,                 -- 副手物品
     }
 
     local function SetiLevelColor(level)

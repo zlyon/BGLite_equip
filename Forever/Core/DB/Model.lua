@@ -179,4 +179,16 @@ function BG.CreateBossModel()
     model:SetPitch(1)
     model:SetRoll(-0.1)
     -- CreateAllTestButton(model)
+
+    local model = CreateBossModel("BDforever", 8, 5, -20, 259912, 0.5) -- 索尼娅·暗影之谷
+    model:SetPosition(0, 0, 0)
+    model:SetFacing(-0.2)
+    model:SetPitch(0)
+    model:SetRoll(0)
+
+    local model = CreateBossModel("HSforever", 13, 5, -75, 250079, 0.5) -- 荒野之王
+    model:SetPosition(0, 0, 0)
+    model:SetFacing(-0.2)
+    model:SetPitch(0)
+    model:SetRoll(0)
 end

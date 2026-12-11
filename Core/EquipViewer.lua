@@ -10,6 +10,11 @@ BGE.Init(function()
     local mainFrame, leftFrame, rightFrame, slotTbl
     local iLevelColor
     local enchantCount
+    local rangedEnchant = {
+        class = "HUNTER",
+        classID = 2,                                           -- 武器
+        subClassIDs = { [2] = true, [3] = true, [18] = true }, -- 弓、枪、弩
+    }
     local gemInfo = {}
     if BG.IsVanilla then
         enchantCount = {
@@ -26,7 +31,8 @@ BGE.Init(function()
             INVTYPE_WEAPONMAINHAND = 1, -- 主手武器
             INVTYPE_WEAPONOFFHAND = 1,  -- 副手武器
             INVTYPE_SHIELD = 1,         -- 盾牌
-            INVTYPE_RANGED = 1,         -- 远程武器
+            INVTYPE_RANGED = rangedEnchant,      -- 远程武器（弓/枪/弩，仅猎人）
+            INVTYPE_RANGEDRIGHT = rangedEnchant, -- 远程武器槽（魔杖等，仅猎人的弓/枪/弩算）
             INVTYPE_CLOAK = 1,          -- 披风
         }
     elseif BG.IsTBC then
@@ -44,7 +50,8 @@ BGE.Init(function()
             INVTYPE_WEAPONMAINHAND = 1, -- 主手武器
             INVTYPE_WEAPONOFFHAND = 1,  -- 副手武器
             INVTYPE_SHIELD = 1,         -- 盾牌
-            INVTYPE_RANGED = 1,         -- 远程武器
+            INVTYPE_RANGED = rangedEnchant,      -- 远程武器（弓/枪/弩，仅猎人）
+            INVTYPE_RANGEDRIGHT = rangedEnchant, -- 远程武器槽（魔杖等，仅猎人的弓/枪/弩算）
             INVTYPE_CLOAK = 1,          -- 披风
             INVTYPE_FINGER = { id = 333, level = 360 }
         }
@@ -63,13 +70,13 @@ BGE.Init(function()
             INVTYPE_WEAPONMAINHAND = 1, -- 主手武器
             INVTYPE_WEAPONOFFHAND = 1,  -- 副手武器
             INVTYPE_SHIELD = 1,         -- 盾牌
-            INVTYPE_RANGED = 1,         -- 远程武器
+            INVTYPE_RANGED = rangedEnchant,      -- 远程武器（弓/枪/弩，仅猎人）
+            INVTYPE_RANGEDRIGHT = rangedEnchant, -- 远程武器槽（魔杖等，仅猎人的弓/枪/弩算）
             INVTYPE_CLOAK = 1,          -- 披风
             INVTYPE_FINGER = { id = 333, level = 400 }
             -- INVTYPE_NECK = 1,           -- 项链
             -- INVTYPE_WAIST = 1,          -- 腰
             -- INVTYPE_HOLDABLE = 1,       -- 副手
-            -- INVTYPE_RANGEDRIGHT = 1,    -- 魔杖
         }
         gemInfo = {
             INVTYPE_WRIST = { id = 164, level = 400 }, -- 手腕
@@ -90,13 +97,13 @@ BGE.Init(function()
             INVTYPE_WEAPONMAINHAND = 1, -- 主手武器
             INVTYPE_WEAPONOFFHAND = 1,  -- 副手武器
             INVTYPE_SHIELD = 1,         -- 盾牌
-            INVTYPE_RANGED = 1,         -- 远程武器
+            INVTYPE_RANGED = rangedEnchant,      -- 远程武器（弓/枪/弩，仅猎人）
+            INVTYPE_RANGEDRIGHT = rangedEnchant, -- 远程武器槽（魔杖等，仅猎人的弓/枪/弩算）
             INVTYPE_CLOAK = 1,          -- 披风
             INVTYPE_FINGER = { id = 333, level = 550 }
             -- INVTYPE_NECK = 1,           -- 项链
             -- INVTYPE_WAIST = 1,          -- 腰
             -- INVTYPE_HOLDABLE = 1,       -- 副手
-            -- INVTYPE_RANGEDRIGHT = 1,    -- 魔杖
         }
         gemInfo = {
             INVTYPE_WRIST = { id = 164, level = 550 }, -- 手腕
@@ -127,12 +134,19 @@ BGE.Init(function()
         end
         return count
     end
-    local function ItemNeedEnchant(equipLoc, skill)
+    local function ItemNeedEnchant(equipLoc, skill, class, classID, subClassID)
         local info = enchantCount[equipLoc]
         local _type = type(info)
         if _type == 'number' then
             return info
-        elseif _type == "table" and skill and skill[info.id] and skill[info.id].level >= info.level then
+        elseif _type == "table" then
+            -- 远程武器槽：只有猎人拿弓/枪/弩才需要附魔（魔杖、圣物不提示）
+            if info.class and class ~= info.class then return false end
+            if info.classID and classID ~= info.classID then return false end
+            if info.subClassIDs and not info.subClassIDs[subClassID] then return false end
+            if info.id and not (skill and skill[info.id] and skill[info.id].level >= info.level) then
+                return false
+            end
             return 1
         end
         return false
@@ -149,7 +163,7 @@ BGE.Init(function()
         end
         return gemCount
     end
-    function BG.GetEnchantInfo(link, skill)
+    function BG.GetEnchantInfo(link, skill, class)
         if not link then return end
         local itemID, chant, gem1, gem2, gem3, gem4 = link:match("item:(%d+):(%d-):(%d-):(%d-):(%d-):")
         if itemID then itemID = tonumber(itemID) end
@@ -158,8 +172,8 @@ BGE.Init(function()
         if gem2 then gem2 = tonumber(gem2) end
         if gem3 then gem3 = tonumber(gem3) end
         if gem4 then gem4 = tonumber(gem4) end
-        local equipLoc = select(4, GetItemInfoInstant(itemID))
-        return chant, ItemNeedEnchant(equipLoc, skill), { gem1, gem2, gem3, gem4 }, ItemNeedGem(equipLoc, link, skill), equipLoc, itemID
+        local equipLoc, _, classID, subClassID = select(4, GetItemInfoInstant(itemID))
+        return chant, ItemNeedEnchant(equipLoc, skill, class, classID, subClassID), { gem1, gem2, gem3, gem4 }, ItemNeedGem(equipLoc, link, skill), equipLoc, itemID
     end
 
     local function CreateMainFrame()
@@ -203,6 +217,47 @@ BGE.Init(function()
                 tex:SetSize(16, 16)
                 tex:SetTexture("Interface\\AddOns\\BGLite_equip\\Media\\icon\\icon.tga")
                 tex:SetTexCoord(.1, .9, .1, .9)
+
+                -- 背包 / 银行查看器按钮（BagViewer.lua）
+                local function CreateViewerButton(texture, tooltip, toggleFunc)
+                    local button = CreateFrame("CheckButton", nil, f, "BackdropTemplate")
+                    button:SetSize(20, 20)
+                    button:SetBackdrop({ edgeFile = "Interface/ChatFrame/ChatFrameBackground", edgeSize = 1 })
+                    button:SetBackdropBorderColor(.5, .5, .5, 1)
+                    button:SetHighlightTexture("Interface/Buttons/ButtonHilight-Square")
+                    local checkedTexture = button:CreateTexture(nil, "OVERLAY")
+                    checkedTexture:SetPoint("CENTER")
+                    checkedTexture:SetSize(35, 35)
+                    checkedTexture:SetTexture("Interface/Buttons/UI-ActionButton-Border")
+                    checkedTexture:SetBlendMode("ADD")
+                    checkedTexture:SetVertexColor(1, .82, 0, .8)
+                    button:SetCheckedTexture(checkedTexture)
+                    button.icon = button:CreateTexture(nil, "ARTWORK")
+                    button.icon:SetAllPoints()
+                    button.icon:SetTexture(texture)
+                    button.icon:SetTexCoord(unpack(BG.iconTexCoord))
+                    button:SetScript("OnEnter", function(self)
+                        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                        GameTooltip:SetText(tooltip)
+                        GameTooltip:Show()
+                    end)
+                    button:SetScript("OnLeave", GameTooltip_Hide)
+                    button:SetScript("OnClick", function()
+                        if mainFrame.click and mainFrame.realmID and mainFrame.player and toggleFunc then
+                            toggleFunc(mainFrame, mainFrame.isAccounts, mainFrame.realmID, mainFrame.player,
+                                mainFrame.colorplayer, mainFrame.class)
+                        end
+                    end)
+                    button:Hide()
+                    return button
+                end
+
+                mainFrame.BagButton = CreateViewerButton("Interface\\Icons\\INV_Misc_Bag_08",
+                    BAGSLOT or INVENTORY_TOOLTIP or "背包", BG.ToggleBagFrame)
+                mainFrame.BagButton:SetPoint("TOPRIGHT", f, "TOPRIGHT", -30, -3)
+                mainFrame.BankButton = CreateViewerButton("Interface\\Icons\\inv_misc_bag_14",
+                    BANK or "银行", BG.ToggleBankFrame)
+                mainFrame.BankButton:SetPoint("RIGHT", mainFrame.BagButton, "LEFT", -3, 0)
 
                 local l = leftFrame:CreateLine()
                 l:SetColorTexture(r, g, b, 1)
@@ -584,13 +639,13 @@ BGE.Init(function()
             end
         end
 
-        function rightFrame.UpdateEnchant(bt, link, skill)
+        function rightFrame.UpdateEnchant(bt, link, skill, class)
             for _, otherButton in ipairs(bt.otherButtons) do
                 otherButton:Hide()
             end
             wipe(bt.otherButtons)
             if not link then return end
-            local chant, noChant, gemTbl, gemCount, equipLoc = BG.GetEnchantInfo(link, skill)
+            local chant, noChant, gemTbl, gemCount, equipLoc = BG.GetEnchantInfo(link, skill, class)
             if chant then
                 if BG.enchant[chant] then
                     local itemID = BG.enchant[chant].itemID
@@ -897,7 +952,7 @@ BGE.Init(function()
                 end
                 local skill = db and db["MONEY"] and db["MONEY"][realmID] and db["MONEY"][realmID][player]
                     and db["MONEY"][realmID][player].skill
-                rightFrame.UpdateEnchant(bt2, v and v.link, skill)
+                rightFrame.UpdateEnchant(bt2, v and v.link, skill, class)
             end
         end
 
@@ -919,5 +974,17 @@ BGE.Init(function()
         end
 
         UpdateEquipFrameWidth()
+
+        -- 背包 / 银行查看器：切换角色时恢复上次的开启状态
+        if mainFrame.BagButton then
+            local canShowViewer = (click and not BiaoGeAIdb) and true or false
+            mainFrame.BagButton:SetShown(canShowViewer)
+            mainFrame.BankButton:SetShown(canShowViewer)
+        end
+        if click and not BiaoGeAIdb and BG.RestoreBagViewerFrames then
+            BG.RestoreBagViewerFrames(mainFrame, isAccounts, realmID, player, colorplayer, class)
+        elseif BG.HideBagFrame then
+            BG.HideBagFrame()
+        end
     end
 end)

@@ -776,7 +776,11 @@ do
                 if IsRoleOverviewAccountPlayer(accountName, realmID, player) then
                     copyTbl[realmID][player] = ZL.Copy(vv)
                     for i, v in ipairs(MONEYchoice_table) do
-                        if (not v.type or v.type == "currency") and not copyTbl[realmID][player][v.id] then -- 牌子，给空值设为0，主要是为了填补一些旧角色缺少某些新数据
+                        if ZL.IsForever and v.id == 3468 then
+                            -- 等级点数取军衔面板的当前进度，货币 3468 仅提供名称和图标。
+                            local points = vv.pvpRank and vv.pvpRank.points
+                            copyTbl[realmID][player][v.id] = { count = points, tex = v.tex, isNotKnow = points == nil }
+                        elseif (not v.type or v.type == "currency") and not copyTbl[realmID][player][v.id] then -- 牌子，给空值设为0，主要是为了填补一些旧角色缺少某些新数据
                             copyTbl[realmID][player][v.id] = {
                                 count = 0,
                                 tex = v.tex}

@@ -410,13 +410,16 @@ BG.Init2(function()
     local addonName = "MeetingHorn"
     local MeetingHorn, LFG, Activity, CreatorFrame, hasActivity, MeetingHornFrame
     local function IsListedLeader()
-        if not (C_LFGList and C_LFGList.HasActiveEntryInfo) then return false end
-        local ok, listed = pcall(C_LFGList.HasActiveEntryInfo)
-        if not ok then return false end
-        local ok2, res = pcall(function()
-            return listed and (not IsInGroup(1) or UnitIsGroupLeader("player"))
-        end)
-        return ok2 and res or false
+        if IsInGroup(1) and not UnitIsGroupLeader("player") then return false end
+        if not (C_LFGList and C_LFGList.GetActiveEntryInfo) then return false end
+        local ok, entry = pcall(C_LFGList.GetActiveEntryInfo)
+        if not ok or not entry then return false end
+        -- 只有挂在团本类目（categoryID 114）的活动才发欢迎语
+        for _, activityID in ipairs(entry.activityIDs or {}) do
+            local ok2, activity = pcall(C_LFGList.GetActivityInfoTable, activityID)
+            if ok2 and activity and activity.categoryID == 114 then return true end
+        end
+        return false
     end
     if not BG.IsForever and IsAddOnLoaded(addonName) then
         local ver = GetAddOnMetadata(addonName, "Version"):gsub("%-%d+", ""):gsub("%D", "")
@@ -522,8 +525,12 @@ BG.Init2(function()
                 if BG.IsSecret(msg) then return end
                 if BG.InChatMessagingLockdown() then return end
                 if not hasActivity then return end
+                -- 入队染色会重发一条末尾带空格的系统消息。
+                if msg:match("%s$") then return end
                 local name = msg:match(strRaid) or msg:match(strTeam)
                 if not name then return end
+                name = name:match("|Hplayer:([^:|]+)") or name
+                if name:find("|", 1, true) then return end
                 local needSendMSG = {}
                 for i = 1, 3 do
                     local bt = welcomeframe.child[i].bt
@@ -533,28 +540,26 @@ BG.Init2(function()
                     end
                 end
                 if not next(needSendMSG) then return end
-                if not name:find("[| ]") then
-                    local channel = GetChannel()
-                    After(1, function()
-                        local late = 0
-                        for _, text in ipairs(needSendMSG) do
-                            After(late, function()
-                                if BG.InChatMessagingLockdown() then return end
-                                SendChatMessage(text, channel, nil, name)
-                            end)
-                            late = late + BG.tongBaoSendCD
-                        end
-                    end)
-                    sendtimer.sending = true
-                    sendtimer.t = 0
-                    sendtimer:SetScript("OnUpdate", function(self, t)
-                        self.t = self.t + t
-                        if self.t >= 3 then
-                            sendtimer.sending = nil
-                            self:SetScript("OnUpdate", nil)
-                        end
-                    end)
-                end
+                local channel = GetChannel()
+                After(1, function()
+                    local late = 0
+                    for _, text in ipairs(needSendMSG) do
+                        After(late, function()
+                            if BG.InChatMessagingLockdown() then return end
+                            SendChatMessage(text, channel, nil, name)
+                        end)
+                        late = late + BG.tongBaoSendCD
+                    end
+                end)
+                sendtimer.sending = true
+                sendtimer.t = 0
+                sendtimer:SetScript("OnUpdate", function(self, t)
+                    self.t = self.t + t
+                    if self.t >= 3 then
+                        sendtimer.sending = nil
+                        self:SetScript("OnUpdate", nil)
+                    end
+                end)
             end)
         end
 
@@ -686,7 +691,7 @@ BG.Init2(function()
                 text = L["启用进组欢迎语（生效中）"]
             elseif BG.IsForever then
                 color = { 1, 0, 0 }
-                text = L["启用进组欢迎语（需在队伍查找器创建活动）"]
+                text = L["启用进组欢迎语（需在队伍查找器创建团本活动）"]
             else
                 color = { 1, 0, 0 }
                 text = L["启用进组欢迎语（需要创建集结号活动才生效）"]

@@ -17,6 +17,8 @@ BGE.Init3(function()
         showRaidCDKillNum                 = BG.IsRetail and 1 or 0,
         roleOverviewShowNote_width        = 100,
         roleOverviewShowNote_useClassColor = 1,
+        bagViewerShowBag                 = false,
+        bagViewerShowBank                = false,
     }
     for name, value in pairs(defaults) do
         if BGLite_equip.options[name] == nil then
