@@ -18,6 +18,7 @@ BG.Loot.whitelist = {
     13522, -- 配方：多重抗性合剂
     18657, -- 结构图：高辐射烈焰反射器
     16247, -- 公式：附魔双手武器 - 超强冲击
+    274030, -- 可塑自然精华
 }
 
 local function FormatTable(tbl)

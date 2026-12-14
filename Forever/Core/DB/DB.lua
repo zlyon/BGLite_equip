@@ -210,14 +210,15 @@ do
 
         BG.FB1 = "BDforever"
         BG.fullLevel = 60
-        AddDB("UBRSforever", 229, "P1", 10, 3, nil, nil, L["黑石塔上层"])
+        local p1 = { "UBRSforever", "BDforever", "HSforever", "OLforever", }
+        AddDB("UBRSforever", 229, "P1", 10, 3, p1, nil, L["黑石塔上层"])
         BG.FBtable2[#BG.FBtable2].localName = L["黑石塔上层"]
         for _, info in ipairs(BG.FBfromBossPosition.UBRSforever) do
             info.localName = L["黑石塔上层"]
         end
-        AddDB("BDforever", 3052, "P1", 10, nil, { "BDforever", "HSforever", "OLforever", }, nil, L['深穴'])
-        AddDB("HSforever", 2981, "P1", 20, nil, { "BDforever", "HSforever", "OLforever", }, nil, L['海加尔峰'])
-        AddDB("OLforever", 249, "P1", 40, nil, { "BDforever", "HSforever", "OLforever", }, nil)
+        AddDB("BDforever", 3052, "P1", 10, nil, p1, nil, L['深穴'])
+        AddDB("HSforever", 2981, "P1", 20, nil, p1, nil, L['海加尔峰'])
+        AddDB("OLforever", 249, "P1", 40, nil, p1, nil)
     end
 
     -- 装备库获取来源过滤
@@ -226,10 +227,11 @@ do
             { name = L["团本"], name2 = "raid", },
             { name = L["牌子/货币"], name2 = "currency", },
             { name = L["5人本"], name2 = "fb5", },
+            { name = QUESTS_LABEL, name2 = "quest", },
             { name = L["声望"], name2 = "faction", },
             { name = L["专业"], name2 = "profession", },
+            { name = L["军衔"], name2 = "pvp", },
             { name = L["世界掉落"], name2 = "world", },
-            { name = L["PVP"], name2 = "pvp", },
         }
     end
 

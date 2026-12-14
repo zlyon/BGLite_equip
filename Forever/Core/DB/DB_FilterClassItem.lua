@@ -18,14 +18,9 @@ BG.Init(function()
     BGLite_equip.FilterClassItemDB[RealmID] = BGLite_equip.FilterClassItemDB[RealmID] or {}
     BGLite_equip.FilterClassItemDB[RealmID][BG.myName] = BGLite_equip.FilterClassItemDB[RealmID][BG.myName] or {}
 
-    if select(2, UnitClass('player')) == 'HUNTER' then
-        BG.Once("FilterClassItemDB" .. UnitGUID('player'), 260618, function()
-            BGLite_equip.FilterClassItemDB[RealmID][BG.myName] = {}
-        end)
-    end
-    -- 无限服猎人新增三个天赋方案，重新初始化过滤方案。
-    if BG.IsForever and class == "HUNTER" then
-        BG.Once("FilterClassItemDB" .. UnitGUID('player'), 261210, function()
+    -- 无限服所有职业按最新预设重建一次过滤方案。
+    if BG.IsForever then
+        BG.Once("FilterClassItemDB" .. UnitGUID("player"), 261212, function()
             BGLite_equip.FilterClassItemDB[RealmID][BG.myName] = {}
         end)
     end
@@ -112,6 +107,7 @@ BG.Init(function()
         local mp5 = TOOLTIP_ITEM_STAT_MANA_REGEN_INCREASE:gsub("%%%d+$d", ".+")
         local hit = TOOLTIP_ITEM_STAT_HIT_PERCENT_INCREASE:gsub("%%.+", ".+")
         local jingzhun = TOOLTIP_ITEM_STAT_EXPERTISE_PCT_INCREASE:gsub("%%.+", ".+")
+        local spellPenetration = TOOLTIP_ITEM_STAT_SPELL_PENETRATION_INCREASE:gsub("%%%d+%$d", "%%d+")
         BG.FilterClassItemDB.ShuXing = {
             { name = "力量", value = "%+%C-" .. ITEM_MOD_STRENGTH_SHORT, name2 = ITEM_MOD_STRENGTH_SHORT },
             { name = "敏捷", value = "%+%C-" .. ITEM_MOD_AGILITY_SHORT, name2 = ITEM_MOD_AGILITY_SHORT },
@@ -127,6 +123,11 @@ BG.Init(function()
             { name = "武器技能", value = COMBAT_RATING_NAME1 },
             { name = "击中时可能", value = ITEM_SPELL_TRIGGER_ONPROC },
             { name = "命中", name2 = HIT_LCD, value = hit, },
+            {
+                name = "法穿", name2 = L["法穿"], value = spellPenetration,
+                onenter = L["勾选后会过滤这类装备："] .. "\n" ..
+                    TOOLTIP_ITEM_STAT_SPELL_PENETRATION_INCREASE:gsub("%%%d+%$d", "5"),
+            },
             { name = "特定法术强度", name2 = L["特定法术强度"], value = { L["法术和效果所造成的伤害"], L["装备：%+%d+ .-伤害。 "] }, nothave = { ITEM_SPELL_TRIGGER_ONPROC }, onenter = L["仅加法强，不加奶强，治疗需要过滤此词缀"] },
             { name = "法术强度", name2 = L["法术强度"], value = { f1, L["装备：%+%d+ 法术强度。"] }, onenter = L["法强+奶强"] },
             { name = "治疗强度", name2 = L["治疗强度"], value = { n1, L["装备：%+%d+ 法术治疗，%+%d+ 法术伤害。"] }, onenter = L["奶强+少量法强"] },
@@ -161,20 +162,20 @@ BG.Init(function()
     local t2 = Insert(CopyTable(t0), { "力量", "敏捷", "招架", "格挡", "武器技能", }) -- 防战
     local t3 = Insert(CopyTable(t0), { "力量", "敏捷", }) -- 熊
     local t4 = Insert(CopyTable(t0), { "敏捷", "招架" }) -- 酒仙 DHT
-    local t5 = Insert(CopyTable(t2), { "法术强度", }) -- 防骑 无限服防骑可以要法伤
+    local t5 = Insert(CopyTable(t2), { "智力", "法术强度", }) -- 防骑 无限服防骑可以要法伤
 
     local dps0 = Insert(CopyTable(all), { "命中", "攻击强度", "精准", "护甲穿透", "近战攻击", "物理命中", "物理爆击", "武器技能", "击中时可能", })
     local dps1 = Insert(CopyTable(dps0), { "力量", "敏捷", "智力", }) -- KBZ/DK
     local dps2 = Insert(CopyTable(dps0), { "力量", "敏捷", }) -- DZ/猫
     local dps3 = Insert(CopyTable(dps0), { "力量", "敏捷", "智力", "法术强度", "法术命中", "法术爆击", }) -- ZQS
-    if BG.IsForever then tinsert(dps3, "精神") end
-    local dps4 = Insert(CopyTable(dps1), { "法术强度", "精神" }) -- CJQ
+    if BG.IsForever then Insert(dps3, { "精神", "5回法力值", "法穿" }) end
+    local dps4 = Insert(CopyTable(dps1), { "法术强度", "精神", "5回法力值", "法穿" }) -- CJQ
 
     local lr0 = Insert(CopyTable(all), { "敏捷", "命中", "攻击强度", "护甲穿透", "远程攻击", "物理命中", "物理爆击", "武器技能", "击中时可能", })
     local lr1 = Insert(CopyTable(lr0), { "智力", }) -- LR
     if BG.IsForever then tinsert(lr1, "精神") end
 
-    local fx0 = Insert(CopyTable(all), { "智力", "命中", "法术强度", "法术伤害强度", "法术命中", "法术爆击", "特定法术强度", })
+    local fx0 = Insert(CopyTable(all), { "智力", "命中", "法术强度", "法术伤害强度", "法术命中", "法术爆击", "特定法术强度", "法穿", })
     local fx1 = Insert(CopyTable(fx0), { "精神", }) -- 法师 术士 暗牧 鸟德
     local fx2 = Insert(CopyTable(fx0), { "精神", }) -- 元素萨
 
