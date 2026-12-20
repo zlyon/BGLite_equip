@@ -97,7 +97,7 @@ function BG.FilterClassItemUI()
                 BG.UpdateMerchantFrame(nil, true)
             else
             end
-            BG.UpdateAllFilter()
+            BG.UpdateAllFilter(true)
             LibBG:CloseDropDownMenus()
         elseif self.type ~= 3 then
             if BG.DropDownListIsVisible(self) then
@@ -134,7 +134,7 @@ function BG.FilterClassItemUI()
                                 UpdateAllButton(chooseID)
                             end
                             UpdateAllFilterClassButtons()
-                            BG.UpdateAllFilter()
+                            BG.UpdateAllFilter(true)
                             LibBG:CloseDropDownMenus()
                         end
                     }
@@ -201,7 +201,7 @@ function BG.FilterClassItemUI()
                                 end
                             end
                             UpdateAllFilterClassButtons()
-                            BG.UpdateAllFilter()
+                            BG.UpdateAllFilter(true)
                         end
                     },
                     {
@@ -376,7 +376,7 @@ function BG.FilterClassItemUI()
                     db[id][type][v.name] = self:GetChecked() and 1 or nil
                     BG.PlaySound(1)
                 end
-                BG.UpdateAllFilter()
+                BG.UpdateAllFilter(true)
                 BG.UpdateItemLib()
             end)
 
@@ -690,7 +690,7 @@ function BG.FilterClassItemUI()
             end
             f:Hide()
             UpdateAllFilterClassButtons()
-            BG.UpdateAllFilter()
+            BG.UpdateAllFilter(true)
             BG.PlaySound(1)
         end)
         local lastbt = bt
@@ -819,7 +819,7 @@ function BG.FilterClassItemUI()
                                     end
                                 end
                             end
-                            BG.UpdateAllFilter()
+                            BG.UpdateAllFilter(true)
                             BG.UpdateItemLib()
                         end
                     }
@@ -843,7 +843,7 @@ function BG.FilterClassItemUI()
                                 bt:SetChecked(true)
                             end
                         end
-                        BG.UpdateAllFilter()
+                        BG.UpdateAllFilter(true)
                         BG.UpdateItemLib()
                     end
                 }
@@ -859,7 +859,7 @@ function BG.FilterClassItemUI()
                                 bt:SetChecked(false)
                             end
                         end
-                        BG.UpdateAllFilter()
+                        BG.UpdateAllFilter(true)
                         BG.UpdateItemLib()
                     end
                 }

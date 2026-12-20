@@ -1,1 +1,7 @@
-补充深穴与海加尔峰团本掉落及白名单条目；鼠标悬停装备时立即高亮当前行（悬浮提示仍按延时弹出），并适配无限服职责图标显示。
+- Added: start auctions at the same time as one-click loot assignment (off by default; Settings → Tables → One-Click Assignment).
+- <Forever> Updated P1 raid loot data.
+
+---
+
+- 新增：一键拾取时同时开拍（默认不勾选，入口在设置-表格-一键分配里）
+- <无限>更新P1团本掉落数据

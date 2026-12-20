@@ -162,12 +162,12 @@ do
             end
         end
 
-        AddDB("UBRSforever", mainFrameWidth, 810, 3, 7, { 0, 5, 6 }, nil, nil,
-            { 6, 6, 6, 6, 6, 33, 10, })
-        AddDB("BDforever", mainFrameWidth, 810, 3, 10, { 0, 5, 9 }, nil, nil,
-            { 6, 6, 6, 6, 6, 6, 6, 6, 12, 10, })
-        AddDB("HSforever", mainFrameWidth, 870, 3, 15, { 0, 7, 13 }, nil, nil,
-            { 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 14, 5, }, nil)
+        AddDB("UBRSforever", mainFrameWidth, 810, 3, 7, { 0, 5, 7 }, nil, nil,
+            { 6, 6, 6, 6, 6, 27, 5, })
+        AddDB("BDforever", mainFrameWidth, 810, 3, 11, { 0, 7, 11 }, nil, nil,
+            { 3, 3, 4, 4, 4, 5, 5, 6, 6, 13, 5, })
+        AddDB("HSforever", mainFrameWidth, 810, 3, 15, { 0, 7, 13 }, nil, nil,
+            { 4, 4, 4, 4, 4, 4, 4, 5, 5, 4, 4, 5, 6, 11, 5, }, nil)
         AddDB("OLforever", mainFrameWidth, 810, 2, 3, { 0, 3, }, nil, nil,
             { 10, 10, 10, }, nil)
     end
@@ -216,7 +216,7 @@ do
         for _, info in ipairs(BG.FBfromBossPosition.UBRSforever) do
             info.localName = L["黑石塔上层"]
         end
-        AddDB("BDforever", 3052, "P1", 10, nil, p1, nil, L['深穴'])
+        AddDB("BDforever", 3052, "P1", 10, 3, p1, nil, L['深穴'])
         AddDB("HSforever", 2981, "P1", 20, nil, p1, nil, L['海加尔峰'])
         AddDB("OLforever", 249, "P1", 40, nil, p1, nil)
     end
@@ -857,7 +857,7 @@ BG.Init(function()
     end
 
     -- 修正数据
-    local function Fix(FB, insertAt)
+    local function Fix(FB, insertAt, shiftTrades)
         local last = ns.Maxb[FB] + 2 -- 最后一格：总览
 
         local function Shift(record, lastBoss)
@@ -865,6 +865,13 @@ BG.Init(function()
                 record["boss" .. b] = BG.Copy(record["boss" .. (b - 1)] or {})
             end
             record["boss" .. insertAt] = {}
+            if shiftTrades and not lastBoss then
+                for _, group in ipairs(record.tradeTbl or {}) do
+                    for _, entry in ipairs(group) do
+                        if entry.b and entry.b >= insertAt then entry.b = entry.b + 1 end
+                    end
+                end
+            end
         end
 
         Shift(BGLite_equip[FB])
@@ -883,6 +890,80 @@ BG.Init(function()
                     end
                 end
             end
+        end
+    end
+
+    -- 缩减格子时，在一次性迁移标记内调用。若新增了首领，先用 Fix 调整编号。
+    -- oldRows 按调整后的编号填写旧行数，只需列出缩减的首领和杂项。
+    local function MigrateRows(FB, oldRows)
+        local misc = ns.Maxb[FB] - 1
+        local function MoveOverflow(record)
+            local occupied = {}
+            for b = 1, misc do
+                if oldRows[b] or b == misc then
+                    occupied[b] = {}
+                    for key, value in pairs(record["boss" .. b] or {}) do
+                        local row = type(key) == "string" and key:match("(%d+)$")
+                        if row and value ~= "" and value ~= false then
+                            occupied[b][tonumber(row)] = true
+                        end
+                    end
+                end
+            end
+            local function FindEmpty(b)
+                for i = 1, BG.GetMaxi(FB, b) do
+                    if not occupied[b][i] then return i end
+                end
+            end
+            for b = 1, misc do
+                local boss = record["boss" .. b]
+                for i = BG.GetMaxi(FB, b) + 1, oldRows[b] or 0 do
+                    if occupied[b][i] then
+                        -- 优先补本首领的空行，再放杂项。都满时保留原行。
+                        local target, dest = b, FindEmpty(b)
+                        if not dest then target, dest = misc, FindEmpty(misc) end
+                        if dest then
+                            local to = record["boss" .. target] or {}
+                            record["boss" .. target] = to
+                            local fields = {}
+                            for key, value in pairs(boss) do
+                                if type(key) == "string" then
+                                    local field, row = key:match("^(.-)(%d+)$")
+                                    if tonumber(row) == i then
+                                        fields[field] = value
+                                        boss[key] = nil
+                                    end
+                                end
+                            end
+                            for field, value in pairs(fields) do to[field .. dest] = value end
+                            occupied[target][dest] = true
+                            for _, group in ipairs(record.tradeTbl or {}) do
+                                for _, entry in ipairs(group) do
+                                    if entry.b == b and entry.i == i then
+                                        entry.b, entry.i = target, dest
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        MoveOverflow(BGLite_equip[FB])
+        for _, history in pairs(BGLite_equip.History[FB]) do MoveOverflow(history) end
+    end
+
+    local flags = BGLite_equip.options.SearchHistory
+    if BG.IsForever then
+        if not flags.BDforever261217 then
+            Fix("BDforever", 9, true)
+            flags.BDforever261217 = true
+        end
+        if not flags.ForeverOverflow261220 then
+            MigrateRows("UBRSforever", { [6] = 33 })
+            MigrateRows("BDforever", { 6, 6, 6, 6, 6, 6, 6 })
+            MigrateRows("HSforever", { [5] = 5, [6] = 5, [7] = 5, [10] = 5, [11] = 5, [14] = 14 })
+            flags.ForeverOverflow261220 = true
         end
     end
 

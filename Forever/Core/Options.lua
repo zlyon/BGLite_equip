@@ -3495,6 +3495,19 @@ BG.Init(function()
                 BG.options["button" .. name] = f
                 SetParent(f, "allLootToMe")
 
+                h = h + 30
+                local name = "auctionOnGiveLoot"
+                BG.options[name .. "reset"] = 0
+                BGLite_equip.options[name] = BGLite_equip.options[name] or BG.options[name .. "reset"]
+                local ontext = {
+                    L["一键分配时同时开拍"],
+                    L["手动点击一键分配时，对拾取框里有预设价格的装备发起拍卖，效果等同于点击开拍。"],
+                    L["自动分配时不会开拍。"],
+                }
+                local f = O.CreateCheckButton(name, AddTexture('QUEST') .. L["一键分配时同时开拍"], others, 40, height - h, ontext, true)
+                BG.options["button" .. name] = f
+                SetParent(f, "allLootToMe")
+
             end
             -- 一键举报脚本
             do
@@ -3571,7 +3584,7 @@ BG.Init(function()
                 BG.options[name .. "reset"] = 0
                 local ontext = {
                     L["简化装备提示文本"],
-                    L["将装备上的法术伤害、治疗效果和单系法术伤害说明缩短，保留原数值。"],
+                    L["简化装备上的爆击、命中、急速、防御、法术伤害和治疗等属性说明，保留原数值。"],
                 }
                 local f = O.CreateCheckButton(name, AddTexture('QUEST') .. L["简化装备提示文本"], others, 15, height - h, ontext, true, { BG.UpdateSimplifyTooltip })
                 BG.options["button" .. name] = f

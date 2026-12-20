@@ -28,8 +28,7 @@ BG.Init(function()
     local hight = 25
     local delayTime = .2
 
-    -- 跨账号同步（点击复制插件/工具下载地址）
-    -- 与正式版 Core/InfoBar.lua 保持同一个入口，无限服也要能一键拿到网址
+    -- 角色总览客户端（点击复制下载地址）
     do
         local function ShowCopyURLPopup()
             if not StaticPopupDialogs["BiaoGe_Copy_Sync_Url"] then
@@ -81,7 +80,7 @@ BG.Init(function()
         end
         bt:SetNormalFontObject(BG.FontYellow13)
         bt:SetHighlightFontObject(BG.FontWhite13)
-        bt:SetText(AddTexture("Interface/Icons/inv_scroll_02") .. L["跨账号同步"])
+        bt:SetText(AddTexture("Interface/Icons/inv_scroll_02") .. L["角色总览客户端"])
         bt:SetWidth(bt:GetFontString():GetStringWidth())
         bt:SetScript("OnClick", function(self)
             BG.PlaySound(1)

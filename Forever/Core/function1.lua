@@ -999,7 +999,7 @@ function BG.ShowNotLootTips(bossID)
 end
 
 function BG.IsSecret(value)
-    return issecretvalue and value and issecretvalue(value)
+    return issecretvalue and issecretvalue(value)
 end
 
 function BG.InChatMessagingLockdown()

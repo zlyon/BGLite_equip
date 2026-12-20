@@ -1025,10 +1025,6 @@ BG.Init2(function()
             self.isOnter = false
             GameTooltip:Hide()
         end)
-        BG.autoLootButton:SetScript("OnClick", function(self)
-            BG.PlaySound(1)
-            self:GiveLoot()
-        end)
 
         -- 拾取时一键拍装备
         local function GetAuctionLootItems()
@@ -1060,15 +1056,11 @@ BG.Init2(function()
         bt:SetText(L["开拍"])
         bt:SetSize(bt:GetFontString():GetStringWidth() + 10, BG.autoLootButton:GetHeight())
         BG.auctionLootButton = bt
-        bt:SetScript("OnClick", function(self)
-            if not IsMasterLooter() then return end
-            local itemInfo = GetAuctionLootItems()
-            if not next(itemInfo) then return end
 
-            BG.PlaySound(1)
-            self:Disable()
-            BG.After(10, function()
-                self:Enable()
+        local function StartLootAuction(itemInfo)
+            bt:Disable()
+            BG.After(5, function()
+                bt:Enable()
             end)
 
             local isGen2 = BGLite_equip.Auction.gen == 2
@@ -1084,6 +1076,25 @@ BG.Init2(function()
                 BG.After(i - 1, function()
                     BG.SendStartAuctionMsg(isGen2, itemID, money, duration, mod, link, resetThreshold)
                 end)
+            end
+        end
+        bt:SetScript("OnClick", function()
+            if not IsMasterLooter() then return end
+            local itemInfo = GetAuctionLootItems()
+            if not next(itemInfo) then return end
+            BG.PlaySound(1)
+            StartLootAuction(itemInfo)
+        end)
+        BG.autoLootButton:SetScript("OnClick", function(self)
+            BG.PlaySound(1)
+            -- 分配后拾取槽可能清空，先记录待拍装备。
+            local itemInfo
+            if BGLite_equip.options.auctionOnGiveLoot == 1 and bt:IsEnabled() and IsMasterLooter() then
+                itemInfo = GetAuctionLootItems()
+            end
+            self:GiveLoot()
+            if itemInfo and next(itemInfo) then
+                StartLootAuction(itemInfo)
             end
         end)
         bt:SetScript("OnEnter", function(self)
