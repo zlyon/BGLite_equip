@@ -23,14 +23,16 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          # 手动重发指定 tag 时检出该 tag；packager 从 git describe 取版本。
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && inputs.tag || github.ref }}
 
       - name: Package and release
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         uses: BigWigsMods/packager@v2
         with:
           # 1.0.63 起回归单插件包（不再捆绑 BGLite），GitHub 与 CurseForge 同步发布。
-          # 补发同一版本时用 workflow_dispatch 的 tag 输入指定已存在的 tag。
-          args: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && format('-p 1716645 -t {0}', inputs.tag) || '-p 1716645' }}
+          # 注意 packager 的 -t 是 topdir（顶层目录），不是 tag；不要把版本号传给 -t。
+          args: -p 1716645
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_KEY }}
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
