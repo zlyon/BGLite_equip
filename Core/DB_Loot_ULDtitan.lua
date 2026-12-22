@@ -247,3 +247,44 @@ do
         ["裁缝"] = { 45566, 45567, 45557, 45558, },
     }
 end
+
+-- 橙色升级道具移入杂项：官方 BGLite 的 BOSS 掉落表运行时剔除，追加到杂项行，
+-- 并补进 zaXiangItems 让拾取也自动记入杂项。兑换映射 ExchangeItems 不动。
+do
+    local moved = {
+        SSCtitan  = { 11, { 265340, 265335 } },
+        NAXXtitan = { 18, { 265526, 265523, 265524 } },
+        TOCtitan  = { 16, { 267339, 267338, 267335, 267340 } },
+        SWtitan   = { 14, { 269669, 269667, 269665, 269664, 269670 } },
+        ULDtitan  = { 15, { 270157, 270148, 270156, 270149, 270150, 270158 } },
+        P7titan   = { 16, { 270908, 270907, 270902, 270905, 270904, 270906, 270903 } },
+    }
+    local zaXiangItems = BG.Loot.zaXiangItems
+    for FB, v in pairs(moved) do
+        local miscBoss, ids = v[1], v[2]
+        local loot = BG.Loot[FB] and BG.Loot[FB].N
+        local misc = loot and loot["boss" .. miscBoss]
+        if type(misc) == "table" then
+            local idSet = {}
+            for _, id in ipairs(ids) do
+                idSet[id] = true
+                if type(zaXiangItems) == "table" then
+                    zaXiangItems[id] = true
+                end
+            end
+            local function RemoveFrom(t)
+                for i = #t, 1, -1 do
+                    if idSet[t[i]] then table.remove(t, i) end
+                end
+            end
+            for b = 1, miscBoss - 1 do
+                local t = loot["boss" .. b]
+                if type(t) == "table" then RemoveFrom(t) end
+            end
+            RemoveFrom(misc)
+            for _, id in ipairs(ids) do
+                tinsert(misc, id)
+            end
+        end
+    end
+end
