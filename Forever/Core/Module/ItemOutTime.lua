@@ -19,7 +19,7 @@ local AddTexture = ns.AddTexture
 local GetItemID = ns.GetItemID
 
 local pt = print
-local RealmID = GetRealmID()
+local RealmID = BG.GetRealmID()
 
 BG.Init(function()
     BGLite_equip.options.showGuoQiFrame = BGLite_equip.options.showGuoQiFrame or 0

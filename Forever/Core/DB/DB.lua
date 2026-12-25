@@ -9,7 +9,7 @@ local pt               = print
 local LibBG            = ns.Menu -- 独立菜单库
 ns.LibBG               = LibBG
 
-local realmID          = GetRealmID()
+local realmID          = BG.GetRealmID()
 local realmName        = BG.realmName
 local GetAddOnMetadata = GetAddOnMetadata or C_AddOns.GetAddOnMetadata
 local IsAddOnLoaded    = IsAddOnLoaded or C_AddOns.IsAddOnLoaded

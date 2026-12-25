@@ -26,7 +26,7 @@ local HopeMaxb = ns.HopeMaxb
 local HopeMaxi = ns.HopeMaxi
 
 local pt = print
-local RealmID = GetRealmID()
+local RealmID = BG.GetRealmID()
 
 ------------------过滤装备------------------
 do
@@ -2047,7 +2047,7 @@ end
 
 ------------------获取Auction插件里某个物品的历史价格------------------
 local function GetRealmFactionKey()
-    local realm = GetRealmName() or "Unknown"
+    local realm = BG.GetRealmName() or "Unknown"
     local _, faction = UnitFactionGroup("player")
     faction = faction or "Neutral"
     return realm .. "-" .. faction

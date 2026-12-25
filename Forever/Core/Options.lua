@@ -18,7 +18,7 @@ local AddTexture    = ns.AddTexture
 local GetItemID     = ns.GetItemID
 local Maxb          = ns.Maxb
 
-local realmID       = GetRealmID()
+local realmID       = BG.GetRealmID()
 
 local pt            = print
 
@@ -4489,7 +4489,7 @@ BG.Init(function()
                 button2 = L["否"],
                 OnAccept = function()
                     BG.PlaySound(2)
-                    local realmID = GetRealmID()
+                    local realmID = BG.GetRealmID()
                     local player = BG.myName
                     if BGLite_equip.options.configChooseHope == 1 then
                         if BGLite_equip.Hope[choose.realmID][choose.player] then
@@ -4525,7 +4525,7 @@ BG.Init(function()
 
         -- 删除角色
         local function DeletePlayerData()
-            local realmID = GetRealmID()
+            local realmID = BG.GetRealmID()
             local player = BG.myName
             BG.DeletePlayerData(choose.realmID, choose.player)
             if realmID == choose.realmID and player == choose.player then

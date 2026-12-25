@@ -25,7 +25,7 @@ local AddTexture = ns.AddTexture
 local GetItemID = ns.GetItemID
 
 local pt = print
-local RealmID = GetRealmID()
+local RealmID = BG.GetRealmID()
 local _, class = UnitClass("player")
 
 local MAXBUTTONS = 20

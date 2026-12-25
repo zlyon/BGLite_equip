@@ -376,7 +376,7 @@ do
             end
         end
         return {
-            { "GetRealmName",           SafeCall(function() return GetRealmName and GetRealmName() end) },
+            { "GetRealmName",           SafeCall(function() return BG.GetRealmName() end) },
             { "原生GetRealmName",        SafeCall(function() return BG and BG.GetRawRealmName and BG.GetRawRealmName() end) },
             { "PlayerInfoByGUID[7]服名", guidRealm },
             { "GetNormalizedRealmName", SafeCall(function() return GetNormalizedRealmName and GetNormalizedRealmName() end) },
@@ -567,7 +567,7 @@ do
         return removed
     end
 
-    ZL.realmID   = GetRealmID()
+    ZL.realmID   = BG.GetRealmID()
     -- 加载期一律不采信：这个客户端会把角色名冒充服名，且此时角色还没加载、过滤不掉。
     -- 进世界后先清脏值、再从存档恢复（手动设置过的名字），最后才尝试探测。
     ZL.realmName = ""
@@ -577,7 +577,7 @@ do
     local tries = 0
     local cleaned = false
     local function Try()
-        ZL.realmID = GetRealmID()
+        ZL.realmID = BG.GetRealmID()
         ns.SyncRealmOrder()
         if not cleaned then
             cleaned = true

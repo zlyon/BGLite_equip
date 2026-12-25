@@ -8,7 +8,7 @@ local RGB_16 = ns.RGB_16
 local GetClassRGB = ns.GetClassRGB
 local GetItemID = ns.GetItemID
 local SendSystemMessage = BG.SendSystemMessage
-local realmID = GetRealmID()
+local realmID = BG.GetRealmID()
 
 BG.Init(function()
     BGLite_equip.bestPrice = BGLite_equip.bestPrice or {}

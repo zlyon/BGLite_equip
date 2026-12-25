@@ -39,7 +39,7 @@ BG.Init(function()
     local FONT = BIAOGE_TEXT_FONT or STANDARD_TEXT_FONT
 
     -- 获取名字函数
-    local realmName = GetRealmName():gsub(" ", ""):gsub("%-", "")
+    local realmName = BG.GetRealmName():gsub(" ", ""):gsub("%-", "")
     do
         function aura.GN(unit)
             unit = unit or "player"

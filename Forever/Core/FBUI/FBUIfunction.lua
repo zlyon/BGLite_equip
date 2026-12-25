@@ -21,7 +21,7 @@ local AddTexture = ns.AddTexture
 local GetItemID = ns.GetItemID
 
 local pt = print
-local RealmId = GetRealmID()
+local RealmId = BG.GetRealmID()
 
 local p = {}
 BG.Frame.p = p

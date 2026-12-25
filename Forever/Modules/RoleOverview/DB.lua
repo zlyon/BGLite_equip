@@ -23,7 +23,7 @@ ns.LibBG                                    = LibBG
 
 -- ⚠ 这两个是加载期快照：冷启动时服务器名还没下发（可能是空串）。所以只作初值，
 -- ZL.Init（登录后）里会重新取一次；别在别处再拍快照。
-local realmID                               = GetRealmID()
+local realmID                               = BG.GetRealmID()
 local realmName                             = ZL.realmName
 local GetAddOnMetadata                      = GetAddOnMetadata or C_AddOns.GetAddOnMetadata
 local IsAddOnLoaded                         = IsAddOnLoaded or C_AddOns.IsAddOnLoaded
@@ -184,7 +184,7 @@ ZL.Init(function()
     -- 登录后重新取服ID和服名（加载期那两行可能拿到的是空值/旧值）
     -- ⚠ 必须走 ns.CurRealmID（现取 GUID 段）：加载期算出来的 0 一旦拿来写存档，
     -- 记录就落到没人读的 0 号键里，界面上等于没记。
-    realmID = (ns.CurRealmID and ns.CurRealmID()) or GetRealmID()
+    realmID = (ns.CurRealmID and ns.CurRealmID()) or BG.GetRealmID()
     -- 老存档把四个规则集全记在 0 号键下：把这个角色在其它键里的记录搬到本规则集键，
     -- 否则同一个角色会同时存在于旧键和新键，总览里出现两条。
     if type(BG) == "table" and BG.MigrateCharRealm and type(ZL.myName) == "string" and ZL.myName ~= "" then

@@ -23,7 +23,7 @@ local GetItemID = ns.GetItemID
 local Maxb = ns.Maxb
 
 local pt = print
-local realmID = GetRealmID()
+local realmID = BG.GetRealmID()
 
 BG.Init(function()
     -- 创建买家

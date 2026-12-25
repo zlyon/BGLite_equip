@@ -30,7 +30,7 @@ local GetItemID     = ns.GetItemID
 local Maxb          = ns.Maxb
 local Round         = ns.Round
 
-local realmID       = GetRealmID()
+local realmID       = BG.GetRealmID()
 
 local pt            = print
 

@@ -19,7 +19,7 @@ local GetClassColor = ns.GetClassColor
 local Round = ns.Round
 local IsAddOnLoaded = IsAddOnLoaded or C_AddOns.IsAddOnLoaded
 
-local realmID = GetRealmID()
+local realmID = BG.GetRealmID()
 local selectedRealmID = realmID
 local class = select(2, UnitClass("player"))
 local MONEY = "MONEY"

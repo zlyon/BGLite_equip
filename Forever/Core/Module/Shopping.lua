@@ -22,10 +22,10 @@ local CreateLine = ns.CreateLine
 local SendSystemMessage = ns.SendSystemMessage
 local ver = ns.ver
 local After = C_Timer.After
-local realmID = GetRealmID()
+local realmID = BG.GetRealmID()
 
 local pt = print
-local RealmID = GetRealmID()
+local RealmID = BG.GetRealmID()
 
 local classItems = {}
 for _, v in ipairs(BG.shoppingDB) do

@@ -157,8 +157,9 @@ end
 -- 这个客户端在插件文件加载阶段还没下发服务器信息：GetRealmID() 返回 0、GetRealmName() 返回空串，
 -- 进世界之后（/reload）才有真值。原版是在文件加载时就把这两个值缓存进各模块的，
 -- 于是同一个角色一次记在 0、另一次记在真实 ID，角色配置里就会看到两个一样的角色，服务器名也常是空的。
--- 存档在插件加载前已经就绪：这里让这两个查询在客户端给不出真值时，返回存档里实际在用的那个 ID / 名字；
--- 客户端一旦给出真值就照原样返回。对模块来说和原版完全一致，模块代码不用动。
+-- 存档在插件加载前已经就绪：这里提供 BG.GetRealmID / BG.GetRealmName，客户端给不出真值时返回存档里实际在用的 ID / 名字；
+-- 客户端一旦给出真值就照原样返回。⛔ 绝不覆盖暴雪全局 GetRealmID / GetRealmName：覆盖会污染全局，
+-- 战斗中好友菜单等受保护路径一调用就被拦截（插件导致界面行为失效，GitHub issue #1）。
 local TryRealmName, SaveRealmName
 do
     local rawGetRealmID, rawGetRealmName = GetRealmID, GetRealmName
@@ -204,7 +205,7 @@ do
     end
     BG.GuidRealmID = GuidRealmID
 
-    function GetRealmID()
+    function BG.GetRealmID()
         -- ⚠ 0 绝不能当成「已经钉好」：插件加载那一刻 GUID 可能还没就绪，一旦把 0 钉死，
         -- 整个会话所有模块都会往 0 号键里写，而界面按真实规则集键去读 ⇒ 同一个角色被拆成两条。
         -- 所以只有拿到非 0 值才算钉住，仍是 0 时每次调用都再试一次（UnitGUID 很便宜）。
@@ -224,12 +225,12 @@ do
         return pinnedID
     end
 
-    function GetRealmName()
+    function BG.GetRealmName()
         local v = rawGetRealmName and rawGetRealmName()
         if type(v) == "string" and v ~= "" then return v end
         if cachedName then return cachedName end
         local db = type(BGLite_equip) == "table" and BGLite_equip
-        local rid = GetRealmID()
+        local rid = BG.GetRealmID()
         for _, t in ipairs({ db and db.realmName, db and db.ZL and db.ZL.realmName }) do
             local name = type(t) == "table" and t[rid]
             if type(name) == "string" and name ~= "" then
@@ -438,12 +439,12 @@ BG.Init(function ()
     end
     Retry()
 end)
-BG.realmName = (GetRealmName() or ""):gsub(" ", ""):gsub("%-", "")
+BG.realmName = (BG.GetRealmName() or ""):gsub(" ", ""):gsub("%-", "")
 -- 客户端会把角色名冒充服名（加载期角色还没加载、上面过滤不掉），这里再兜一次
 if BG.realmName ~= "" and BG.IsSelfRealmName and BG.IsSelfRealmName(BG.realmName) then
     BG.realmName = ""
 end
-BG.realmID = GetRealmID()
+BG.realmID = BG.GetRealmID()
 -- 诊断用：插件文件加载的那一瞬间 GUID 是否已经就绪。
 -- 如果能拿到，说明「把存档键直接换成规则集编号」可行（各模块加载期就能锁到正确的键）；
 -- 拿不到就只能把规则集编号记在角色记录里（当前做法）。/zlrealm 会把它的值打出来。

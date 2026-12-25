@@ -1494,14 +1494,40 @@ BGE.Init(function()
             })
         end
 
+        -- 过滤条件面板可滚动：高度受主窗口高度限制，来源多的副本（P7三本、纳克萨玛斯等）不再溢出界面
+        -- 左侧留出标题文字区（标题锚在条件框左边，滚动框会裁掉框外内容）；底部留出绿色「预设起拍价」提示文字的高度
+        local FILTER_LABEL_MARGIN = 110
+        local FILTER_SCROLL_WIDTH = FILTER_LABEL_MARGIN + MAXWIDTH + 190
+        local FILTER_TOP_OFFSET = 80 -- mainFrame.frame 距 BG.MainFrame 顶部的偏移
+        local FILTER_BOTTOM_MARGIN = 38
         for _, FB in ipairs(BG.FBtable) do
             mainFrame[FB] = CreateFrame("Frame", nil, mainFrame)
             mainFrame[FB]:Hide()
             mainFrame[FB].fitleFrames = {}
+            -- 窄主框（1275 宽的三列副本如熔火之心/P5双本/风暴毒蛇）滚动框不能超出主窗口右缘，否则滚动条跑到窗外
+            local presetRight = 10 + mainFrame.frame:GetWidth()
+            local scrollWidth = math.min(FILTER_SCROLL_WIDTH, math.max(FILTER_LABEL_MARGIN + MAXWIDTH, (BG.FBWidth[FB] or 1685) - presetRight - 2))
+            local scroll = CreateFrame("ScrollFrame", nil, mainFrame[FB], BG.scrollTemplate)
+            scroll:SetPoint("TOPLEFT", mainFrame.frame, "TOPRIGHT", 110 - FILTER_LABEL_MARGIN, 0)
+            scroll:SetSize(scrollWidth, 1)
+            scroll:EnableMouseWheel(true)
+            scroll:SetScript("OnMouseWheel", function(self, delta)
+                local bar = self.ScrollBar
+                if bar then
+                    bar:SetValue(bar:GetValue() - delta * 40)
+                end
+            end)
+            BG.CreateSrollBarBackdrop(scroll.ScrollBar)
+            BG.HookScrollBarShowOrHide(scroll)
+            local child = CreateFrame("Frame", nil, scroll)
+            child:SetSize(scrollWidth, 1)
+            scroll:SetScrollChild(child)
+            mainFrame[FB].fitleScroll = scroll
+            mainFrame[FB].fitleChild = child
         end
         local function CreateUI(FB)
             for i, v in ipairs(tbl) do
-                local f = CreateFrame("Frame", nil, mainFrame[FB], "BackdropTemplate")
+                local f = CreateFrame("Frame", nil, mainFrame[FB].fitleChild, "BackdropTemplate")
                 f:SetBackdrop({
                     edgeFile = "Interface/ChatFrame/ChatFrameBackground",
                     edgeSize = 1,
@@ -1509,7 +1535,7 @@ BGE.Init(function()
                 f:SetBackdropBorderColor(1, 1, 1, .1)
                 f:SetSize(MAXWIDTH, 30)
                 if i == 1 then
-                    f:SetPoint("TOPLEFT", mainFrame.frame, "TOPRIGHT", 110, 0)
+                    f:SetPoint("TOPLEFT", FILTER_LABEL_MARGIN, 0)
                 else
                     f:SetPoint("TOPLEFT", mainFrame[FB].fitleFrames[i - 1], "BOTTOMLEFT", 0, -5)
                 end
@@ -1543,6 +1569,31 @@ BGE.Init(function()
                     CreateSetAllCheckButton(FB, f, v.key)
                 end
             end
+            -- 内容总高；先看能否靠收紧框间距（5→0）放进主窗口（窄框副本不出现滚动条），
+            -- 仍放不下才用滚动条/滚轮查看，可视高度不超过主窗口底部
+            local frames = mainFrame[FB].fitleFrames
+            local heights = 0
+            for _, f in ipairs(frames) do
+                heights = heights + f:GetHeight()
+            end
+            local total = heights + 5 * math.max(0, #frames - 1)
+            local maxHeight = math.max(120, (BG.FBHeight[FB] or 600) - FILTER_TOP_OFFSET - FILTER_BOTTOM_MARGIN)
+            if total > maxHeight and heights <= maxHeight and #frames > 1 then
+                local gap = math.max(0, math.min(5, math.floor((maxHeight - heights) / (#frames - 1))))
+                for i, f in ipairs(frames) do
+                    f:ClearAllPoints()
+                    if i == 1 then
+                        f:SetPoint("TOPLEFT", FILTER_LABEL_MARGIN, 0)
+                    else
+                        f:SetPoint("TOPLEFT", frames[i - 1], "BOTTOMLEFT", 0, -gap)
+                    end
+                end
+                total = heights + gap * (#frames - 1)
+            end
+            local scroll = mainFrame[FB].fitleScroll
+            scroll:SetHeight(math.min(total, maxHeight))
+            mainFrame[FB].fitleChild:SetHeight(total)
+            scroll:SetVerticalScroll(0)
         end
         for _, FB in ipairs(BG.FBtable) do
             CreateUI(FB)

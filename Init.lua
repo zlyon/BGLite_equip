@@ -652,6 +652,8 @@ BGE.Init(function()
         local mainFrame = BG.AuctionPresetMainFrame
         mainFrame:Hide()
         BG.BackBiaoGe(mainFrame)
+        -- 预设价格页右侧是筛选面板，按主窗口最右边框贴右放，避免按钮左缘压到筛选文本框
+        mainFrame.backBiaoGeButton:SetPoint("BOTTOMRIGHT", BG.MainFrame, "BOTTOMRIGHT", -10, 38)
         mainFrame:SetScript("OnShow", function()
             BG.FrameHide(0)
             BG.After(0, function()

@@ -59,3 +59,24 @@ jobs:
             unzip -p "$z" BGLite_equip/BGLite_equip.toc | grep -E '^## Version'
             echo -n "喵影适配命中: "; unzip -p "$z" BGLite_equip/Core/Integration.lua | grep -c 'HookMyGear' || true
           done
+      - name: Setup Node for NewBeeBox
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Publish to NewBeeBox
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          NCC_TOKEN: ${{ secrets.NCC_TOKEN }}
+          NCC_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          npm i -g @newbeebox/newbeebox-creator-center-cli@latest
+          if ncc wow addons versions --id 25831 -o json | grep -q "\"version_name\": \"${NCC_TAG}\""; then
+            echo "NewBeeBox ${NCC_TAG} already exists, skip"
+            exit 0
+          fi
+          # 更新日志取 CHANGELOG.md 的中文段（--- 之后），与平台历史保持一致
+          tr -d '\r' < CHANGELOG.md | awk 'found{print} /^---[[:space:]]*$/{found=1}' | sed '/^[[:space:]]*$/d' > /tmp/changelog_zh.txt
+          ncc wow addons push --id 25831 --version "${NCC_TAG}" --changelog @/tmp/changelog_zh.txt --game-versions auto -o json

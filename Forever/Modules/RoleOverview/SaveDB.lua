@@ -32,7 +32,7 @@ local Round = ns.Round
 
 local pt = print
 
-local realmID = GetRealmID()
+local realmID = BG.GetRealmID()
 
 local FBCD = "RaidCD"
 local MONEY = "MONEY"

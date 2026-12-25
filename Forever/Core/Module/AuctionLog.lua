@@ -24,7 +24,7 @@ local Maxb = ns.Maxb
 local LibCustomGlow = LibStub("LibCustomGlow-1.0")
 
 local pt = print
-local RealmID = GetRealmID()
+local RealmID = BG.GetRealmID()
 
 BG.Init(function()
     BGLite_equip.options.showAuctionLogFrame = BGLite_equip.options.showAuctionLogFrame or 1
