@@ -79,4 +79,7 @@ jobs:
           fi
           # 更新日志取 CHANGELOG.md 的中文段（--- 之后），与平台历史保持一致
           tr -d '\r' < CHANGELOG.md | awk 'found{print} /^---[[:space:]]*$/{found=1}' | sed '/^[[:space:]]*$/d' > /tmp/changelog_zh.txt
-          ncc wow addons push --id 25831 --version "${NCC_TAG}" --changelog @/tmp/changelog_zh.txt --game-versions auto -o json
+          # 适配版本 = 官方 BGLite.toc 的接口版本（BGLite_equip.toc 同） + 无限服 Camelot toc 16001→1.60.1；
+          # 官方 BGLite.toc 另含 50505(5.5.5)，平台无该版本分组（ncc 报 invalid_game_version），故不列
+          GAME_VERSIONS="1.15.8,1.15.9,2.5.6,3.4.5,3.80.2,4.4.2,5.5.3,5.5.4,12.0.5,12.0.7,12.1.0,1.60.1"
+          ncc wow addons push --id 25831 --version "${NCC_TAG}" --changelog @/tmp/changelog_zh.txt --game-versions "${GAME_VERSIONS}" -o json
