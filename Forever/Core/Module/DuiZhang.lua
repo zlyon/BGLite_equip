@@ -735,6 +735,7 @@ end
 function BG.DuiZhangSet(num)
     local dz = BGLite_equip.duizhang[num].zhangdan
     local FB = BG.FB1
+    local panel = BG.CreateDuiZhangFrame(FB)
     BG.lastduizhangNum = num
     BG.DuiZhangMainFrame.ButtonCopy:Enable()
     if BGLite_equip.duizhang[num].member then
@@ -744,6 +745,7 @@ function BG.DuiZhangSet(num)
     end
 
     BG.DuiZhang0()
+    panel.hasBill = true
     CreateZhangDanMsg(num)
     --[[
         ["tradeTbl"] = {
@@ -855,6 +857,7 @@ function BG.DuiZhangSet(num)
 
     -- 设置打钩/叉叉材质
     BG.After(0, function()
+        if not panel.hasBill then return end
         local errorItems = {}
         for b = 1, Maxb[FB] + 1 do
             for i = 1, BG.GetMaxi(FB, b) do
@@ -958,6 +961,10 @@ end
 ------------------对账格子清空------------------
 function BG.DuiZhang0()
     local FB = BG.FB1
+    local panel = BG["DuiZhangFrame" .. FB]
+    if not panel then return end
+    panel.hasBill = nil
+    panel["scrollFrame" .. Maxb[FB]].owner:SetVerticalScroll(0)
     for b = 1, Maxb[FB] + 1 do
         for i = 1, BG.GetMaxi(FB, b) do
             local zhuangbei = BG.DuiZhangFrame[FB]["boss" .. b]["zhuangbei" .. i]

@@ -346,9 +346,10 @@ local function OnTextChanged(self)
 
     BG.UpdateFilter(self)
 
-    if bossnum ~= Maxb[FB] and bossnum ~= Maxb[FB] + 1 and bossnum ~= Maxb[FB] + 2 then
-        BG.DuiZhangFrame[FB]["boss" .. bossnum]["zhuangbei" .. i]:SetText(itemText)
-        BG.DuiZhangFrame[FB]["boss" .. bossnum]["zhuangbei" .. i]:SetCursorPosition(0)
+    local dzItem = bossnum < Maxb[FB] and BG.DuiZhangFrame[FB]["boss" .. bossnum]["zhuangbei" .. i]
+    if dzItem then
+        dzItem:SetText(itemText)
+        dzItem:SetCursorPosition(0)
     end
 
     if itemText ~= "" then
@@ -1026,9 +1027,8 @@ function BG.FBJinEUI(FB, t, b, bb, i, ii)
             BG.UpdateTwo0(self)
         end
 
-        if bossnum ~= Maxb[FB] and bossnum ~= Maxb[FB] + 1 and bossnum ~= Maxb[FB] + 2 then
-            BG.DuiZhangFrame[FB]["boss" .. BossNum(FB, b, t)]["myjine" .. i]:SetText(self:GetText())
-        end
+        local dzMoney = bossnum < Maxb[FB] and BG.DuiZhangFrame[FB]["boss" .. bossnum]["myjine" .. i]
+        if dzMoney then dzMoney:SetText(self:GetText()) end
 
         if bt:GetText() ~= "" then
             BGLite_equip[FB]["boss" .. BossNum(FB, b, t)]["jine" .. i] = bt:GetText() -- 储存文本
@@ -2089,7 +2089,8 @@ function BG.BossNameUI(FB, t, b, bb, i, ii, frameName)
     local boss = BossNum(FB, b, t)
     local f = CreateFrame("Frame", nil, BG[frameName .. FB])
     if frameName and BG[frameName .. FB]["scrollFrame" .. boss] then
-        f:SetPoint("TOP", BG[frameName .. FB]["scrollFrame" .. boss].owner, "TOPLEFT", -40, -2)
+        local child = BG[frameName .. FB]["scrollFrame" .. boss]
+        f:SetPoint("TOP", child.owner, "TOPLEFT", (child.leftInset or 5) - 45, -2)
     else
         f:SetPoint("TOP", BG[frameName][FB]["boss" .. boss].zhuangbei1, "TOPLEFT", -45, -2)
     end

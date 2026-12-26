@@ -1,7 +1,5 @@
-- <Forever> Fixed the "Interface action failed because of an addon" error when right-clicking Battle.net friends in combat.
-- <Titan> Fixed an interface overflow issue.
+- Fixed an issue where entering a debt during a trade could still occasionally show "actual paid and debt are both 0", preventing automatic bookkeeping.
 
 ---
 
-- <无限>修复战斗状态下右键战网好友提示「插件导致界面行为失效」的问题
-- <时光>修复一个界面溢出问题
+- 修复了交易时明明填写了欠款，却偶尔提示“实付金额与欠款均为0”，导致无法自动记账的问题
