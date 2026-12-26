@@ -82,4 +82,28 @@ jobs:
           # 适配版本 = 官方 BGLite.toc 的接口版本（BGLite_equip.toc 同） + 无限服 Camelot toc 16001→1.60.1；
           # 官方 BGLite.toc 另含 50505(5.5.5)，平台无该版本分组（ncc 报 invalid_game_version），故不列
           GAME_VERSIONS="1.15.8,1.15.9,2.5.6,3.4.5,3.80.2,4.4.2,5.5.3,5.5.4,12.0.5,12.0.7,12.1.0,1.60.1"
-          ncc wow addons push --id 25831 --version "${NCC_TAG}" --changelog @/tmp/changelog_zh.txt --game-versions "${GAME_VERSIONS}" -o json
+          # 平台偶发 502（12-26 v1.0.71 遇到），重试最多 5 次；仍失败只记 warning，
+          # 不让整个发布 run 变红报错（CF/GitHub 已成功，更新器可手动补传）
+          attempt=0
+          max_attempts=5
+          ok=0
+          while [ "$attempt" -lt "$max_attempts" ]; do
+            attempt=$((attempt + 1))
+            set +e
+            out=$(ncc wow addons push --id 25831 --version "${NCC_TAG}" --changelog @/tmp/changelog_zh.txt --game-versions "${GAME_VERSIONS}" -o json 2>&1)
+            rc=$?
+            set -e
+            echo "$out"
+            if [ "$rc" -eq 0 ] && echo "$out" | grep -qE '"uploaded": *true|上传成功'; then
+              echo "NewBeeBox upload OK (attempt ${attempt})"
+              ok=1
+              break
+            fi
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              echo "NewBeeBox upload attempt ${attempt} failed (rc=${rc}), retry in 15s..."
+              sleep 15
+            fi
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::warning title=NewBeeBox upload failed::NewBeeBox upload failed after ${max_attempts} attempts; release continues, please upload ${NCC_TAG} manually"
+          fi
