@@ -149,10 +149,11 @@ ZL.Init(function()
             { name = L["金币"], color = "FFD700", type = "money", id = "money", tex = 237618, minWidth = 70, width = 80 }, -- 金币
         }
 
-        -- 声望（对齐 ZongLan v1.1.5 无限服全表，20 项）
+        -- 声望（对齐 ZongLan v1.1.6 无限服全表，21 项）
         ZL.factionTbl = {
-            ZL.IsAlliance and 2586 or 2587, -- 贸易局
+            2765,                           -- 海加尔守护者
             2819,                           -- 守望者
+            ZL.IsAlliance and 2586 or 2587, -- 贸易局
             529,                            -- 银色黎明
             609,                            -- 塞纳里奥议会
             59,                             -- 瑟银兄弟会
@@ -188,6 +189,17 @@ ZL.Init(function()
         ZL.Once("FBCDchoice", 261211, function()
             for _, id in ipairs(ZL.factionTbl) do
                 BGLite_equip.ZL.FBCDchoice["faction" .. id] = 1
+            end
+        end)
+        -- ZongLan v1.1.6：存量玩家补勾选守望者（2819）与海加尔守护者（2765）
+        ZL.Once("FBCDchoice", 261213, function()
+            if BGLite_equip.ZL.FBCDchoice.faction2819 == nil then
+                BGLite_equip.ZL.FBCDchoice.faction2819 = 1
+            end
+        end)
+        ZL.Once("FBCDchoice", 261228, function()
+            if BGLite_equip.ZL.FBCDchoice.faction2765 == nil then
+                BGLite_equip.ZL.FBCDchoice.faction2765 = 1
             end
         end)
 

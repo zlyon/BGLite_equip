@@ -710,7 +710,8 @@ local function D(enchantID, spellID, itemID)
     if spellID == 0 then
         spellID = nil
     end
-    if itemID == 0 then
+    -- 无限服没有通用表里的附魔卷轴，改用法术显示，保留护甲片、秘药等物品。
+    if itemID == 0 or (ZL.IsForever and (itemID == 38679 or (itemID >= 38766 and itemID <= 39006))) then
         itemID = nil
     end
     ZL.enchant[enchantID] = { spellID = spellID, itemID = itemID, }

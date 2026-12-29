@@ -1052,9 +1052,7 @@ ZL.Init(function()
                     return BACKPACK_CONTAINER, NUM_TOTAL_EQUIPPED_BAG_SLOTS
                 end
             elseif bagType == "bank" then
-                do
-                    return NUM_TOTAL_EQUIPPED_BAG_SLOTS + 1, NUM_TOTAL_EQUIPPED_BAG_SLOTS + NUM_BANKBAGSLOTS
-                end
+                return NUM_BAG_SLOTS + 1, NUM_BAG_SLOTS + NUM_BANKBAGSLOTS
             end
         end
 
@@ -1092,14 +1090,33 @@ ZL.Init(function()
             for bag = startBag, endBag do
                 SaveFromBagNum(bag, "bag")
             end
-            SaveFromBagNum(-2, "bagKey")
+            if not ZL.IsRetail then
+                SaveFromBagNum(ZL.IsForever and Enum.BagIndex.Keyring or -2, "bagKey")
+            end
         end
 
         function ZL.SaveBank()
-            if ZL.IsNewUI then return end
             if not ZL.bankIsOpen then return end
+            local tabs
+            if ZL.IsNewUI then
+                -- 正式服和无限服只读取角色银行，分页未就绪时保留上次记录。
+                if not C_Bank.CanViewBank(Enum.BankType.Character) then return end
+                tabs = C_Bank.FetchPurchasedBankTabData(Enum.BankType.Character)
+                if not tabs or not tabs[1] then return end
+                -- 正式服需等所有分页就绪，无限服后续背包栏可能尚未装包。
+                local checkCount = ZL.IsForever and 1 or #tabs
+                for i = 1, checkCount do
+                    if C_Container.GetContainerNumSlots(tabs[i].ID) == 0 then return end
+                end
+            end
             wipe(BGLite_equip.ZL.bag[realmID][ZL.myName].bank)
             wipe(BGLite_equip.ZL.bag[realmID][ZL.myName].bankLink)
+            if tabs then
+                for _, tab in ipairs(tabs) do
+                    SaveFromBagNum(tab.ID, "bank")
+                end
+                return
+            end
             local startBag, endBag = GetBagSlots("bank")
             for bag = startBag, endBag do
                 SaveFromBagNum(bag, "bank")
@@ -1117,13 +1134,30 @@ ZL.Init(function()
             ZL.SaveBag()
             ZL.SaveBank()
         end)
-        ZL.RegisterEvent("BANKFRAME_OPENED", function()
+        local function OnBankOpened()
             ZL.bankIsOpen = true
             ZL.SaveBank()
-        end)
+            if ZL.IsNewUI then
+                C_Timer.After(0.5, ZL.SaveBank)
+            end
+        end
+        ZL.RegisterEvent("BANKFRAME_OPENED", OnBankOpened)
         ZL.RegisterEvent("BANKFRAME_CLOSED", function()
             ZL.bankIsOpen = false
         end)
+        if ZL.IsNewUI then
+            ZL.RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", function(_, _, interactionType)
+                if interactionType == Enum.PlayerInteractionType.Banker then
+                    OnBankOpened()
+                end
+            end)
+            ZL.RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", function(_, _, interactionType)
+                if interactionType == Enum.PlayerInteractionType.Banker then
+                    ZL.bankIsOpen = false
+                end
+            end)
+            ZL.RegisterEvent("BANK_TABS_CHANGED", ZL.SaveBank)
+        end
     end
 
     -- 声望

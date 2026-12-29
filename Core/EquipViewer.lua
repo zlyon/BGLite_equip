@@ -284,6 +284,14 @@ BGE.Init(function()
                 t:SetTextColor(1, .82, 0)
                 leftFrame.iLevelText = t
 
+                if BG.verLess3 then
+                    local t = leftFrame:CreateFontString()
+                    t:SetFont(BIAOGE_TEXT_FONT, 14, "OUTLINE")
+                    t:SetPoint("TOP", leftFrame, "TOP", 0, -70)
+                    t:SetTextColor(1, .82, 0)
+                    leftFrame.talentPointsText = t
+                end
+
                 leftFrame.setFrame = CreateFrame("Frame", nil, leftFrame)
                 leftFrame.setFrame:SetPoint("BOTTOM", leftFrame, "BOTTOM", 0, 50)
                 leftFrame.setFrame:SetSize(1, 1)
@@ -870,6 +878,10 @@ BGE.Init(function()
         end
         leftFrame.LevelText:SetText(LEVEL .. (level or UNKNOWN) .. " " .. raceText .. GetClassName(class))
         leftFrame.iLevelText:SetText(L["装等："] .. (iLevel and ns.Round(iLevel, 1) or UNKNOWN))
+        if BG.verLess3 then
+            local info = db and db.playerInfo and db.playerInfo[realmID] and db.playerInfo[realmID][player]
+            leftFrame.talentPointsText:SetText(info and info.talentPoints or "")
+        end
 
         -- 子账号
         if not BiaoGeAIdb and EquipAccounts and EquipAccounts.accountName then

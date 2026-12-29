@@ -52,23 +52,29 @@ BGE.Init(function() -- @shared-db-ok
         do
             local function GetTalent(_, event)
                 local specIndex
+                local info = BGLite_equip.playerInfo[realmID][player]
                 if BG.verOver4 then
                     specIndex = C_SpecializationInfo.GetSpecialization()
                     if specIndex == 0 or specIndex == 5 then
                         specIndex = nil
                     end
+                    info.talentPoints = nil
                 else
                     local maxNum = 0
+                    local points = {}
+                    local group = GetActiveTalentGroup()
                     for i = 1, 3 do
-                        local num = select(5, GetTalentTabInfo(i, nil, nil, GetActiveTalentGroup()))
+                        local num = select(5, GetTalentTabInfo(i, nil, nil, group))
+                        points[i] = num
                         if num and num >= maxNum then
                             maxNum = num
                             specIndex = i
                         end
                     end
                     if maxNum == 0 then specIndex = nil end
+                    info.talentPoints = points[1] and points[2] and points[3] and table.concat(points, "/")
                 end
-                BGLite_equip.playerInfo[realmID][player].talent = specIndex
+                info.talent = specIndex
             end
 
             local f = CreateFrame("Frame")

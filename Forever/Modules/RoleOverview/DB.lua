@@ -270,8 +270,10 @@ ZL.Init(function()
     do
         local GetTalent
         GetTalent = function(_, event)
+            local info = BGLite_equip.ZL.playerInfo[realmID][ZL.myName]
+            info.talentPoints = nil
             if not (C_Traits and C_Traits.GetConfigInfo and C_Traits.GetGroupDisplayInfoByTreeID and C_Traits.GetGroupCurrencyInfo) then
-                BGLite_equip.ZL.playerInfo[realmID][ZL.myName].talent = nil
+                info.talent = nil
                 return
             end
 
@@ -282,7 +284,7 @@ ZL.Init(function()
 
             local configInfo = configID and C_Traits.GetConfigInfo(configID)
             if not configInfo or not configInfo.treeIDs then
-                BGLite_equip.ZL.playerInfo[realmID][ZL.myName].talent = nil
+                info.talent = nil
                 return
             end
 
@@ -310,20 +312,33 @@ ZL.Init(function()
             local spentByGroup = {}
             for _, groupInfo in ipairs(C_Traits.GetGroupCurrencyInfo(configID, groupIDs) or {}) do
                 local currencyInfo = groupInfo.currencyInfos and groupInfo.currencyInfos[1]
-                spentByGroup[groupInfo.traitNodeGroupID] = currencyInfo and currencyInfo.spent or 0
+                spentByGroup[groupInfo.traitNodeGroupID] = currencyInfo and currencyInfo.spent
             end
 
             local specIndex, maxPoints
+            local points = {}
             for index, group in ipairs(groups) do
-                local spent = spentByGroup[group.groupID] or 0
-                if not maxPoints or spent >= maxPoints then
+                local spent = spentByGroup[group.groupID]
+                points[index] = spent
+                if spent and (not maxPoints or spent >= maxPoints) then
                     specIndex, maxPoints = index, spent
                 end
             end
             if not maxPoints or maxPoints == 0 then
                 specIndex = nil
             end
-            BGLite_equip.ZL.playerInfo[realmID][ZL.myName].talent = specIndex
+            info.talent = specIndex
+            if #groups == 3 and points[1] and points[2] and points[3] then
+                info.talentPoints = table.concat(points, "/")
+            elseif not specIndex and #configInfo.treeIDs == 1 and C_Traits.GetTreeCurrencyInfo then
+                -- 三系明细不全时，仅在整棵树确认未投入点数时显示零。
+                local currencies = C_Traits.GetTreeCurrencyInfo(configID, configInfo.treeIDs[1], true)
+                if not currencies or not currencies[1] then return end
+                for _, currency in ipairs(currencies) do
+                    if (issecretvalue and issecretvalue(currency.spent)) or currency.spent ~= 0 then return end
+                end
+                info.talentPoints = "0/0/0"
+            end
         end
 
         local f = CreateFrame("Frame")

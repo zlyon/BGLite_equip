@@ -78,6 +78,12 @@ function BG.RoleOverviewUI()
                 BGLite_equip.FBCDchoice["KZtitan"] = 1
             end
         end)
+        -- 紫罗兰之眼（967）：存量玩家一次性默认勾选，之后可自行取消
+        BGE.Once("FBCDchoiceTitan967", 261213, function()
+            if BGLite_equip.FBCDchoice and BGLite_equip.FBCDchoice.faction967 == nil then
+                BGLite_equip.FBCDchoice.faction967 = 1
+            end
+        end)
     end
     if not BGLite_equip.FBCDchoice then
         BGLite_equip.FBCDchoice = {}
@@ -141,6 +147,7 @@ function BG.RoleOverviewUI()
             BGLite_equip.FBCDchoice["professionCD"] = 1
             BGLite_equip.FBCDchoice["faction" .. "270"] = 1
             BGLite_equip.FBCDchoice["faction" .. "749"] = 1
+            BGLite_equip.FBCDchoice["faction967"] = 1
         elseif BG.IsCTM then
             BGLite_equip.FBCDchoice["DS"] = 1
             BGLite_equip.FBCDchoice["FL"] = 1
@@ -671,6 +678,7 @@ function BG.RoleOverviewUI()
             BG.skillCount = 8
             -- 声望
             BG.factionTbl = {
+                967,  -- 紫罗兰之眼
                 1077, -- 破碎残阳
                 270,  -- 赞达拉ZUG
                 749,  -- 海达希亚水元素
